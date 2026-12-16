@@ -1,0 +1,280 @@
+import AppKit
+import Nucleo
+import Observation
+
+@MainActor @Observable
+final class Estado {
+    private(set) var datos = Datos()
+    private(set) var activa: Sesion?
+    /// Cambia cada segundo durante una sesión; las vistas se pintan con esta hora.
+    private(set) var ahora: Date
+    /// Si hay algo aquí, los datos no se pueden leer o guardar y no se deja empezar.
+    private(set) var problema: String?
+    private(set) var aviso: String?
+
+    /// Texto corto que sustituye unos segundos al tiempo en la barra de menús.
+    private(set) var mensaje: String?
+    /// Sesión recién terminada, a falta de decir qué tal ha ido.
+    private(set) var porValorar: Sesion?
+
+    @ObservationIgnored private var almacen: Almacen?
+    @ObservationIgnored private let reloj: () -> Date
+    /// Si hay alguien delante: Mac desbloqueado y pantalla encendida.
+    @ObservationIgnored private let presente: () -> Bool
+    @ObservationIgnored private var temporizador: Timer?
+    @ObservationIgnored private var ultimoGuardado = Date.distantPast
+    @ObservationIgnored private var ultimoLatido: Date?
+    @ObservationIgnored private var borrarMensaje: Task<Void, Never>?
+    @ObservationIgnored private var despierto: NSObjectProtocol?
+
+    init(carpeta: URL, reloj: @escaping () -> Date = Date.init, presente: @escaping () -> Bool = Presencia.hayAlguien) {
+        self.reloj = reloj; self.presente = presente
+        ahora = reloj()
+        do {
+            let a = try Almacen(carpeta: carpeta)
+            let leido = try a.cargar()
+            almacen = a; datos = leido.datos
+            elegirSiFalta()
+            if let apartado = leido.apartado {
+                aviso = "El historial estaba dañado. "
+                    + (leido.copia == nil ? "" : "He recuperado la última copia diaria. ")
+                    + "El archivo dañado sigue en «\(apartado.lastPathComponent)»."
+            }
+            recuperarSesion()
+        } catch ErrorAlmacen.versionPosterior {
+            problema = "Tus datos son de una versión más nueva de Squared Focus. Actualiza la app para usarlos."
+        } catch {
+            problema = "No se pueden leer los datos: \(error.localizedDescription)"
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.suspender() }
+            }
+    }
+
+    // MARK: Sesión
+
+    var puedeEmpezar: Bool { problema == nil && activa == nil && etiquetaElegida != nil }
+
+    func empezar() {
+        guard puedeEmpezar, let e = etiquetaElegida else { return }
+        ahora = reloj(); ultimoLatido = ahora
+        porValorar = nil; aviso = nil
+        let c = datos.configuracion
+        // El bloqueo y el silencio todavía no están construidos: se guarda lo que pasa de verdad.
+        cambiarActiva(Sesion(etiqueta: e.id, modo: c.modo, duracionPrevista: Double(c.minutos) * 60,
+                             bloqueo: false, silencio: false, seguir: c.seguir ?? false, inicio: ahora))
+    }
+
+    func pausar() { conSesion { $0.pausar($1) } }
+    func reanudar() { conSesion { $0.reanudar($1) } }
+    func finalizar() { conSesion { $0.finalizar($1) } }
+    /// Tapa cerrada o Mac dormido. Sigue sola al volver (ver `latido`).
+    func suspender() { conSesion { $0.suspender($1) } }
+
+    func valorar(_ nota: Int?) {
+        if let nota, let i = datos.sesiones.firstIndex(where: { $0.id == porValorar?.id }) {
+            datos.sesiones[i].valoracion = nota
+            guardar()
+        }
+        porValorar = nil
+    }
+
+    /// Con una sesión en marcha la app no se cierra: avisa y sigue.
+    func avisarDeQueSigue() {
+        aviso = "Tienes una sesión en marcha. Finalízala para poder salir."
+    }
+
+    /// Al apagar el Mac a mitad de sesión: se guarda la hora para poder recuperarla.
+    func guardarAntesDeSalir() { suspender() }
+
+    private func latido() {
+        conSesion { [presente] s, ahora in
+            s.avanzar(hasta: ahora)
+            if s.suspendida, presente() { s.reanudar(ahora) }
+        }
+    }
+
+    private func conSesion(_ cambio: (inout Sesion, Date) -> Void) {
+        ahora = reloj()
+        guard var s = activa else { return }
+        let antes = s
+        // Si ha habido un hueco largo, el Mac ha estado dormido sin avisar: ese rato no cuenta.
+        if let u = ultimoLatido, ahora.timeIntervalSince(u) > 120 { s.suspender(u) }
+        let previa = ultimoLatido ?? ahora
+        ultimoLatido = ahora
+        s.avanzar(hasta: ahora)
+        let acabaSola = !s.enCurso
+        cambio(&s, ahora)
+
+        // Solo hay tres mensajes: pausa, fin de la pausa y fin del tiempo.
+        if !antes.enPausa, s.enPausa {
+            decir("En pausa")
+        } else if antes.enPausa, s.enCurso, !s.enPausa, !s.suspendida, antes.pausaRestante(ahora) == 0 {
+            decir("Fin de la pausa", sonido: true)
+        } else if antes.enPausa, !s.enPausa {
+            mensaje = nil // vuelta a mano: que no se quede puesto «En pausa»
+        } else if s.enCurso, antes.extra(previa) == nil, s.extra(ahora) != nil {
+            decir("¡Completada!") // sin sonido, para no interrumpir
+        }
+
+        if !s.enCurso {
+            terminar(s); porValorar = s
+            if acabaSola { decir("¡Completada!", sonido: true) }
+        }
+        else if s != antes || ahora.timeIntervalSince(ultimoGuardado) >= 30 { cambiarActiva(s) }
+    }
+
+    private func decir(_ texto: String, sonido: Bool = false) {
+        mensaje = texto
+        if sonido { NSSound(named: "Glass")?.play() }
+        borrarMensaje?.cancel()
+        borrarMensaje = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { self?.mensaje = nil }
+        }
+    }
+
+    private func cambiarActiva(_ s: Sesion) {
+        activa = s
+        ultimoGuardado = ahora
+        intentar { try almacen?.guardarActiva(SesionActiva(sesion: s, ultimaSenal: ahora)) }
+        mantenerDespierto(!s.suspendida)
+        guard temporizador == nil else { return }
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.latido() } }
+        t.tolerance = 0.1
+        RunLoop.main.add(t, forMode: .common)
+        temporizador = t
+    }
+
+    /// Durante la sesión el Mac no se duerme solo: si estudias en papel, no se pausaría sin querer.
+    /// La pantalla sí se puede apagar, y cerrar la tapa lo duerme igual.
+    private func mantenerDespierto(_ si: Bool) {
+        if si, despierto == nil {
+            despierto = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Sesión de concentración")
+        } else if !si, let d = despierto {
+            ProcessInfo.processInfo.endActivity(d); despierto = nil
+        }
+    }
+
+    /// Primero se guarda en el historial y luego se quita la activa: si algo falla en medio, no se pierde.
+    private func terminar(_ s: Sesion) {
+        temporizador?.invalidate(); temporizador = nil
+        mantenerDespierto(false)
+        activa = nil; ultimoLatido = nil; mensaje = nil
+        if !datos.sesiones.contains(where: { $0.id == s.id }) { datos.sesiones.append(s) }
+        if guardar() { intentar { try almacen?.guardarActiva(nil) } }
+    }
+
+    private func recuperarSesion() {
+        guard let g = almacen?.cargarActiva() else { return }
+        guard !datos.sesiones.contains(where: { $0.id == g.sesion.id }) else {
+            intentar { try almacen?.guardarActiva(nil) }; return
+        }
+        var s = g.sesion
+        s.recuperar(ultimaSenal: g.ultimaSenal, ahora: ahora)
+        if s.enCurso { cambiarActiva(s) } else {
+            terminar(s); porValorar = s
+            aviso = "La app se cerró durante la sesión. La he guardado hasta ese momento."
+        }
+    }
+
+    // MARK: Configuración y etiquetas
+
+    var gruposVisibles: [Grupo] { datos.grupos.filter { !$0.archivado } }
+    /// Sin las archivadas ni las de un grupo archivado.
+    var etiquetasVisibles: [Etiqueta] {
+        let ocultos = Set(datos.grupos.filter(\.archivado).map(\.id))
+        return datos.etiquetas.filter { e in !e.archivada && !(e.grupo.map(ocultos.contains) ?? false) }
+    }
+    func etiquetas(de grupo: UUID?) -> [Etiqueta] { etiquetasVisibles.filter { $0.grupo == grupo } }
+    var etiquetaElegida: Etiqueta? { etiquetasVisibles.first { $0.id == datos.configuracion.etiqueta } }
+    func etiqueta(_ id: UUID) -> Etiqueta? { datos.etiquetas.first { $0.id == id } }
+    func nombre(_ id: UUID) -> String { etiqueta(id)?.nombre ?? "sin etiqueta" }
+
+    var configuracion: Configuracion {
+        get { datos.configuracion }
+        set { guard newValue != datos.configuracion else { return }; datos.configuracion = newValue; guardarConfiguracion() }
+    }
+
+    func nombreValido(_ nombre: String, salvo id: UUID? = nil) -> String? {
+        let n = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let repetido = datos.etiquetas.contains { $0.id != id && $0.nombre.localizedCaseInsensitiveCompare(n) == .orderedSame }
+        return n.isEmpty || repetido ? nil : n
+    }
+
+    @discardableResult
+    func crearEtiqueta(_ nombre: String, grupo: UUID? = nil) -> Bool {
+        guard problema == nil, let n = nombreValido(nombre) else { return false }
+        let usados = etiquetasVisibles.map(\.color)
+        let color = Paleta.nombres.min { a, b in usados.count { $0 == a } < usados.count { $0 == b } }
+        datos.etiquetas.append(Etiqueta(nombre: n, color: color ?? "azul", grupo: grupo))
+        elegirSiFalta()
+        guardar()
+        return true
+    }
+
+    func nombreDeGrupoValido(_ nombre: String, salvo id: UUID? = nil) -> String? {
+        let n = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let repetido = datos.grupos.contains { $0.id != id && $0.nombre.localizedCaseInsensitiveCompare(n) == .orderedSame }
+        return n.isEmpty || repetido ? nil : n
+    }
+
+    @discardableResult
+    func crearGrupo(_ nombre: String) -> Bool {
+        guard problema == nil, let n = nombreDeGrupoValido(nombre) else { return false }
+        datos.grupos.append(Grupo(nombre: n))
+        guardar()
+        return true
+    }
+
+    func cambiarGrupo(_ id: UUID, _ cambio: (inout Grupo) -> Void) {
+        guard let i = datos.grupos.firstIndex(where: { $0.id == id }) else { return }
+        cambio(&datos.grupos[i])
+        elegirSiFalta()
+        guardar()
+    }
+
+    /// Solo quita el grupo: sus asignaturas se quedan, sin grupo.
+    func quitarGrupo(_ id: UUID) {
+        for i in datos.etiquetas.indices where datos.etiquetas[i].grupo == id { datos.etiquetas[i].grupo = nil }
+        datos.grupos.removeAll { $0.id == id }
+        guardar()
+    }
+
+    /// Si la asignatura elegida se ha archivado o no hay ninguna, se queda la primera visible.
+    private func elegirSiFalta() {
+        guard etiquetaElegida == nil, let primera = etiquetasVisibles.first else { return }
+        datos.configuracion.etiqueta = primera.id
+        guardarConfiguracion()
+    }
+
+    func cambiarEtiqueta(_ id: UUID, _ cambio: (inout Etiqueta) -> Void) {
+        guard let i = datos.etiquetas.firstIndex(where: { $0.id == id }) else { return }
+        cambio(&datos.etiquetas[i])
+        elegirSiFalta()
+        guardar()
+    }
+
+    var sumadoHoy: TimeInterval {
+        guard let hoy = Calendar.current.dateInterval(of: .day, for: ahora) else { return 0 }
+        return datos.sesiones.reduce(0) { $0 + $1.sumado(en: hoy) }
+    }
+
+    /// Al abrir el panel sin sesión, para que «Hoy» no se quede en el día anterior.
+    func refrescar() { if activa == nil { ahora = reloj() } else { latido() } }
+    func quitarAviso() { aviso = nil }
+
+    private func guardarConfiguracion() { intentar { try almacen?.guardarConfiguracion(datos.configuracion) } }
+
+    @discardableResult
+    private func guardar() -> Bool { intentar { try almacen?.guardar(datos) } }
+
+    @discardableResult
+    private func intentar(_ accion: () throws -> Void) -> Bool {
+        do { try accion(); return true } catch {
+            aviso = "No se ha podido guardar: \(error.localizedDescription)"
+            return false
+        }
+    }
+}

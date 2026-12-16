@@ -1,0 +1,5 @@
+# Mac virtual de pruebas: ocupa decenas de GB y se puede volver a crear
+pruebas/mac-virtual/datos/
+.DS_Store
+.build/
+build/
