@@ -25,6 +25,13 @@ private func cronometro() -> Sesion {
         s.pausar(min(10)); s.avanzar(hasta: min(60)) // pausa hasta el 15, final en el 30
         #expect(s.resultado == .completada); #expect(s.fin == min(30)); #expect(s.sumado(en: siempre) == 25 * 60)
     }
+    @Test func unCronometroOlvidadoSeParaALasTresHoras() {
+        var s = cronometro(); s.pausar(min(30)); s.reanudar(min(34))
+        s.avanzar(hasta: min(183)); #expect(s.enCurso)
+        s.avanzar(hasta: min(600))
+        #expect(s.resultado == .completada); #expect(s.fin == min(184)); #expect(s.sumado(en: siempre) == 180 * 60)
+        var t = temporizador(25, seguir: true); t.avanzar(hasta: min(600)); #expect(t.fin == min(205))
+    }
     @Test func noAcabaEnPausaNiConLaTapaCerrada() {
         var s = temporizador(25)
         s.pausar(min(24)); s.avanzar(hasta: min(28)); #expect(s.enPausa)

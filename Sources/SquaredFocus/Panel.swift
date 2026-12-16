@@ -71,6 +71,7 @@ final class ControladorPanel {
         quitarVigilancia()
         panel?.orderOut(nil)
         estado.refrescar()
+        estado.comprobarAtajo()
         nav = Navegacion()
         let p = PanelConTeclado(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                 backing: .buffered, defer: false)

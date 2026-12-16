@@ -17,6 +17,11 @@ final class Estado {
     /// Sesión recién terminada, a falta de decir qué tal ha ido.
     private(set) var porValorar: Sesion?
 
+    let silencio: Silencio
+    /// Si el atajo del silencio está en la app Atajos. Vacío mientras no se sabe.
+    private(set) var atajoListo: Bool?
+    @ObservationIgnored private let buscarAtajo: () async -> Bool
+
     @ObservationIgnored private var almacen: Almacen?
     @ObservationIgnored private let reloj: () -> Date
     /// Si hay alguien delante: Mac desbloqueado y pantalla encendida.
@@ -27,9 +32,13 @@ final class Estado {
     @ObservationIgnored private var borrarMensaje: Task<Void, Never>?
     @ObservationIgnored private var despierto: NSObjectProtocol?
 
-    init(carpeta: URL, reloj: @escaping () -> Date = Date.init, presente: @escaping () -> Bool = Presencia.hayAlguien) {
-        self.reloj = reloj; self.presente = presente
+    init(carpeta: URL, reloj: @escaping () -> Date = Date.init, presente: @escaping () -> Bool = Presencia.hayAlguien,
+         ordenar: @escaping (String) async -> String? = Atajo.ejecutar, buscarAtajo: @escaping () async -> Bool = Atajo.instalado) {
+        self.reloj = reloj; self.presente = presente; self.buscarAtajo = buscarAtajo
+        silencio = Silencio(carpeta: carpeta, ejecutar: ordenar)
         ahora = reloj()
+        silencio.alFallar = { [weak self] in self?.falloDeSilencio($0) }
+        silencio.arrancar()
         do {
             let a = try Almacen(carpeta: carpeta)
             let leido = try a.cargar()
@@ -46,6 +55,7 @@ final class Estado {
         } catch {
             problema = "No se pueden leer los datos: \(error.localizedDescription)"
         }
+        comprobarAtajo()
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.suspender() }
@@ -61,9 +71,9 @@ final class Estado {
         ahora = reloj(); ultimoLatido = ahora
         porValorar = nil; aviso = nil
         let c = datos.configuracion
-        // El bloqueo y el silencio todavía no están construidos: se guarda lo que pasa de verdad.
+        // El bloqueo todavía no está construido: se guarda lo que pasa de verdad.
         cambiarActiva(Sesion(etiqueta: e.id, modo: c.modo, duracionPrevista: Double(c.minutos) * 60,
-                             bloqueo: false, silencio: false, seguir: c.seguir ?? false, inicio: ahora))
+                             bloqueo: false, silencio: c.silencio && atajoListo != false, seguir: c.seguir ?? false, inicio: ahora))
     }
 
     func pausar() { conSesion { $0.pausar($1) } }
@@ -86,7 +96,42 @@ final class Estado {
     }
 
     /// Al apagar el Mac a mitad de sesión: se guarda la hora para poder recuperarla.
-    func guardarAntesDeSalir() { suspender() }
+    func guardarAntesDeSalir() {
+        suspender()
+        temporizador?.invalidate(); temporizador = nil // sin latido, que reanudaría la sesión mientras se cierra
+    }
+
+    // MARK: Silencio
+
+    /// En las pausas y con la tapa cerrada vuelven las notificaciones.
+    private var quiereSilencio: Bool { activa.map { $0.silencio && !$0.enPausa && !$0.suspendida } ?? false }
+
+    private func falloDeSilencio(_ f: Silencio.Fallo) {
+        switch f {
+        case .alPoner:
+            conSesion { s, _ in s.silencio = false } // la sesión sigue, y queda apuntado que fue sin silencio
+            aviso = "No he podido silenciar las notificaciones. La sesión sigue sin silencio."
+        case .alQuitar:
+            aviso = "No he podido quitar No molestar. Quítalo tú desde el Centro de control."
+        }
+        comprobarAtajo()
+    }
+
+    func comprobarAtajo() {
+        guard configuracion.silencio else { return }
+        Task { atajoListo = await buscarAtajo() }
+    }
+
+    /// Abre el atajo y espera a que se pulse «Añadir», hasta cinco minutos.
+    func instalarAtajo() {
+        Atajo.instalar()
+        Task {
+            for _ in 0..<150 where atajoListo != true {
+                try? await Task.sleep(for: .seconds(2))
+                atajoListo = await buscarAtajo()
+            }
+        }
+    }
 
     private func latido() {
         conSesion { [presente] s, ahora in
@@ -140,6 +185,7 @@ final class Estado {
         ultimoGuardado = ahora
         intentar { try almacen?.guardarActiva(SesionActiva(sesion: s, ultimaSenal: ahora)) }
         mantenerDespierto(!s.suspendida)
+        silencio.pedir(quiereSilencio)
         guard temporizador == nil else { return }
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.latido() } }
         t.tolerance = 0.1
@@ -162,6 +208,7 @@ final class Estado {
         temporizador?.invalidate(); temporizador = nil
         mantenerDespierto(false)
         activa = nil; ultimoLatido = nil; mensaje = nil
+        silencio.pedir(false)
         if !datos.sesiones.contains(where: { $0.id == s.id }) { datos.sesiones.append(s) }
         if guardar() { intentar { try almacen?.guardarActiva(nil) } }
     }
@@ -194,7 +241,11 @@ final class Estado {
 
     var configuracion: Configuracion {
         get { datos.configuracion }
-        set { guard newValue != datos.configuracion else { return }; datos.configuracion = newValue; guardarConfiguracion() }
+        set { guard newValue != datos.configuracion else { return }; 
+            let estrena = newValue.silencio && !datos.configuracion.silencio
+            datos.configuracion = newValue; guardarConfiguracion()
+            if estrena { comprobarAtajo() }
+        }
     }
 
     func nombreValido(_ nombre: String, salvo id: UUID? = nil) -> String? {

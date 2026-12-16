@@ -6,6 +6,8 @@ public enum Reglas {
     public static let pausaMaxima: TimeInterval = 5 * 60
     /// Si la app ha estado cerrada más que esto, la sesión no continúa: se cierra donde se quedó.
     public static let margenRecuperacion: TimeInterval = 5 * 60
+    /// Contando hacia arriba (cronómetro o tiempo extra) se para sola aquí, por si se queda olvidada.
+    public static let maximoSinFinal: TimeInterval = 3 * 3600
     public static let minutosTemporizador = 10...240
 }
 
@@ -86,10 +88,17 @@ public struct Sesion: Codable, Identifiable, Hashable, Sendable {
             let limite = pausa.inicio + Reglas.pausaMaxima
             if ahora >= limite { cambiar(a: .concentracion, en: limite, zona: zona) }
         }
-        if seguir == false, enCurso, tramos.last?.tipo == .concentracion, let sobra = extra(ahora) {
-            cerrarTramo(en: ahora - sobra)
+        // Medio segundo de margen, como en `extra`.
+        if enCurso, tramos.last?.tipo == .concentracion, case let sobra = concentrado(hasta: ahora) - tope, sobra > -0.5 {
+            cerrarTramo(en: ahora - max(0, sobra))
             resultado = .completada
         }
+    }
+
+    /// Concentración a la que la sesión se para sola.
+    private var tope: TimeInterval {
+        guard let duracionPrevista else { return Reglas.maximoSinFinal }
+        return seguir == false ? duracionPrevista : duracionPrevista + Reglas.maximoSinFinal
     }
 
     public mutating func pausar(_ ahora: Date, zona: TimeZone = .current) {

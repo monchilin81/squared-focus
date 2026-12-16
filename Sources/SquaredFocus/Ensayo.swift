@@ -10,6 +10,7 @@ enum Ensayo {
     static func lanzar(_ e: Estado, _ c: ControladorPanel) {
         guard let ruta = ProcessInfo.processInfo.environment["SF_ENSAYO"] else { return }
         let dir = URL(fileURLWithPath: ruta, isDirectory: true)
+        if ProcessInfo.processInfo.environment["SF_SILENCIO"] != nil { Task { await silencio(e, dir) }; return }
         if ProcessInfo.processInfo.environment["SF_LENTO"] != nil { Task { await pelicula(e, c, dir) }; return }
         Task {
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "1-primera-vez")
@@ -41,9 +42,10 @@ enum Ensayo {
             c.alternar(); print("icono: abre", a1, "| segundo clic cierra", !c.abierto); await espera(0.5)
             c.clicIcono(derecho: true); await espera(0.5); print("dos dedos sin sesión abre el panel:", c.abierto); c.clicFuera(en: .zero); c.alternar()
             print("si macOS lo da como clic fuera, no se reabre:", !c.abierto); await espera(0.6)
-            e.configuracion.minutos = 25
+            e.configuracion.minutos = 25; e.configuracion.silencio = true; await espera(0.3)
             e.empezar()
             await espera(3)
+            print("silencio de mentira en sesión:", e.silencio.situacion)
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "4-sesion")
             if let s = e.activa { await foto(SesionView(estado: e, sesion: s, confirmando: true).padding(14), dir, "5-cancelar") }
             NSApp.terminate(nil); await espera(0.2)
@@ -91,6 +93,25 @@ enum Ensayo {
         func recibe(_ y: CGFloat) -> Bool { NSWindow.windowNumber(at: NSPoint(x: t.midX, y: y), belowWindowWithWindowNumber: 0) == c.numeroVentana }
         print("\(que): separación con la barra \(i.minY - t.maxY), alto \(t.height), ventana \(p.height) | recibe clics dentro \(recibe(t.midY)), debajo \(recibe(t.minY - 60))")
     }
+    /// Con el No molestar de este Mac. Pregunta a macOS por separado qué modo hay en cada momento.
+    static func silencio(_ e: Estado, _ dir: URL) async {
+        var lineas: [String] = []
+        func apunta(_ que: String) async {
+            lineas.append("\(que): app = \(e.silencio.situacion), macOS = «\(await Atajo.ejecutar("estado") ?? "sin respuesta")»")
+            try? lineas.joined(separator: "\n").write(to: dir.appendingPathComponent("silencio.txt"), atomically: true, encoding: .utf8)
+        }
+        e.crearEtiqueta("Prueba"); e.configuracion.modo = .cronometro; e.configuracion.silencio = true
+        await espera(2); lineas.append("atajo listo: \(e.atajoListo.map(String.init) ?? "sin saber")")
+        await apunta("antes")
+        e.empezar(); await espera(3); await apunta("en sesión")
+        e.pausar(); await espera(3); await apunta("en pausa")
+        e.reanudar(); await espera(3); await apunta("al seguir")
+        if ProcessInfo.processInfo.environment["SF_MATAR"] != nil { kill(getpid(), SIGKILL) }
+        // Al cerrar justo después, tiene que quitarlo antes de irse. Con SF_APAGAR, como si se apagara el Mac con la sesión en marcha.
+        if ProcessInfo.processInfo.environment["SF_APAGAR"] == nil { e.finalizar() }
+        RunLoop.main.add(Timer(timeInterval: 0.1, repeats: false) { _ in MainActor.assumeIsolated { NSApp.terminate(nil) } }, forMode: .common)
+    }
+
     /// Graba cada transición a cámara lenta, capturando solo nuestra ventana.
     static func pelicula(_ e: Estado, _ c: ControladorPanel, _ dir: URL) async {
         e.crearGrupo("4º Ingeniería Biomédica"); let g = e.datos.grupos[0].id

@@ -1,4 +1,5 @@
 import Nucleo
+import ServiceManagement
 import SwiftUI
 
 @main
@@ -37,10 +38,27 @@ enum Presencia {
     }
 }
 
+/// Que la app se abra sola al iniciar sesión en el Mac.
+enum Inicio {
+    static var activo: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set { try? newValue ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }
+    }
+    /// «SquaredFocus --abrir-al-iniciar» lo activa y termina. Lo usa el instalador.
+    static func atender() {
+        guard CommandLine.arguments.contains("--abrir-al-iniciar") else { return }
+        do { try SMAppService.mainApp.register() } catch { print("No se ha podido:", error.localizedDescription) }
+        print("abrir al iniciar sesión:", activo ? "activado" : "estado \(SMAppService.mainApp.status.rawValue)")
+        exit(activo ? 0 : 1)
+    }
+}
+
 @MainActor
 final class Delegado: NSObject, NSApplicationDelegate {
     let estado: Estado
     private(set) var panel: ControladorPanel?
+    private var cerrando = false
+    private var ido = false
 
     override init() {
         // Dos copias abiertas a la vez escribirían en los mismos datos. Se mira antes de leerlos.
@@ -48,6 +66,7 @@ final class Delegado: NSObject, NSApplicationDelegate {
            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
             exit(0)
         }
+        Inicio.atender()
         var carpeta = URL.applicationSupportDirectory.appendingPathComponent("Squared Focus", isDirectory: true)
         var reloj: () -> Date = Date.init
         #if DEBUG
@@ -59,7 +78,18 @@ final class Delegado: NSObject, NSApplicationDelegate {
             reloj = { base + Date().timeIntervalSince(base) * x }
         }
         #endif
+        #if DEBUG
+        // En las pruebas, un No molestar de mentira: el de este Mac solo se toca con SF_SILENCIO=1.
+        if entorno["SF_DATOS"] != nil, entorno["SF_SILENCIO"] == nil {
+            var modo = ""
+            estado = Estado(carpeta: carpeta, reloj: reloj, ordenar: { o in
+                if o == "activar-a" { modo = "No molestar" } else if o == "desactivar-a" { modo = "" }
+                return modo
+            }, buscarAtajo: { entorno["SF_SIN_ATAJO"] == nil })
+        } else { estado = Estado(carpeta: carpeta, reloj: reloj) }
+        #else
         estado = Estado(carpeta: carpeta, reloj: reloj)
+        #endif
         super.init()
     }
 
@@ -72,13 +102,35 @@ final class Delegado: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard estado.activa != nil else { return .terminateNow }
         // Al apagar, reiniciar o cerrar sesión en el Mac no se estorba: se guarda y se recupera al volver.
-        let motivo = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
-        if motivo != nil { return .terminateNow }
-        estado.avisarDeQueSigue()
-        if panel?.abierto == false { panel?.abrir() } // el aviso se lee en el panel
-        return .terminateCancel
+        var apagandoMac = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["SF_APAGAR"] != nil { apagandoMac = true }
+        #endif
+        let apagando = apagandoMac
+        if estado.activa != nil {
+            guard apagando else {
+                estado.avisarDeQueSigue()
+                if panel?.abierto == false { panel?.abrir() } // el aviso se lee en el panel
+                return .terminateCancel
+            }
+            estado.guardarAntesDeSalir()
+        }
+        guard estado.silencio.pendiente, !cerrando else { return .terminateNow }
+        // Si la app ha puesto No molestar, se quita antes de irse.
+        cerrando = true
+        Task { await estado.silencio.terminar(); irse(apagando) }
+        // Como mucho cinco segundos: si no da tiempo, se quita al volver a abrir.
+        let limite = Timer(timeInterval: 5, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.irse(apagando) } }
+        RunLoop.main.add(limite, forMode: .common)
+        // Solo al apagar se hace esperar a macOS: cancelar ahí pararía el apagado del Mac.
+        return apagando ? .terminateLater : .terminateCancel
+    }
+
+    private func irse(_ apagando: Bool) {
+        guard !ido else { return }
+        ido = true
+        if apagando { NSApp.reply(toApplicationShouldTerminate: true) } else { NSApp.terminate(nil) }
     }
 
     func applicationWillTerminate(_ n: Notification) { estado.guardarAntesDeSalir() }

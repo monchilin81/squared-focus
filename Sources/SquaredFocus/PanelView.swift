@@ -55,6 +55,11 @@ struct PanelView: View {
                 Text("Hoy: \(Formato.duracion(estado.sumadoHoy))").font(.callout).foregroundStyle(.secondary)
                     .contentTransition(.numericText())
                 Spacer()
+                Menu {
+                    Toggle("Abrir al iniciar sesión", isOn: Binding(get: { Inicio.activo }, set: { Inicio.activo = $0 }))
+                } label: { Image(systemName: "gearshape") }
+                    .menuStyle(.button).buttonStyle(BotonRedondo(lado: 26)).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel("Ajustes")
                 Button("Salir", systemImage: "power") { NSApp.terminate(nil) }
                     .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 26)).help("Salir de Squared Focus")
             }
@@ -95,10 +100,30 @@ struct InicioView: View {
                 }
             }
             .tarjeta()
+            silencio
             Button("Empezar") { estado.empezar() }
                 .buttonStyle(BotonCapsula(principal: true))
                 .keyboardShortcut(.defaultAction).disabled(!estado.puedeEmpezar)
         }
+    }
+
+    private var silencio: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(isOn: $estado.configuracion.silencio) {
+                Label("Silenciar notificaciones", systemImage: "moon.fill").font(.callout).foregroundStyle(.secondary)
+            }
+            .toggleStyle(Interruptor())
+            if estado.configuracion.silencio, estado.atajoListo == false {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Falta un paso, solo esta vez: macOS te enseñará un atajo y tienes que pulsar «Añadir». Hasta entonces no se silencia nada.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                    Button("Activar silencio") { estado.instalarAtajo() }.buttonStyle(BotonCapsula())
+                }
+                .transition(Estilo.relevo)
+            }
+        }
+        .tarjeta()
+        .animation(sinMovimiento ? nil : Estilo.cambio, value: estado.atajoListo)
     }
 
     private var asignatura: some View {
@@ -210,6 +235,10 @@ struct SesionView: View {
             HStack(spacing: 9) {
                 Punto(color: color)
                 Text(estado.nombre(sesion.etiqueta)).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                if silenciado {
+                    Image(systemName: "moon.fill").font(.system(size: 11)).foregroundStyle(.secondary)
+                        .help("Notificaciones silenciadas").accessibilityLabel("Notificaciones silenciadas").transition(.opacity)
+                }
                 Spacer()
                 if parada {
                     Text("En pausa").font(.callout.weight(.medium)).foregroundStyle(.orange).transition(Estilo.relevo)
@@ -250,6 +279,11 @@ struct SesionView: View {
         }
         // También cuando la pausa acaba sola, sin que nadie pulse nada.
         .animation(sinMovimiento ? nil : Estilo.cambio, value: parada)
+    }
+
+    /// Solo si lo están de verdad, según macOS.
+    private var silenciado: Bool {
+        switch estado.silencio.situacion { case .puesto, .ajeno: true; default: false }
     }
 
     /// En el cronómetro no hay un final: el anillo se llena al llegar al mínimo de 10 minutos.
