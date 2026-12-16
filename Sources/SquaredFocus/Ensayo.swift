@@ -11,6 +11,7 @@ enum Ensayo {
         guard let ruta = ProcessInfo.processInfo.environment["SF_ENSAYO"] else { return }
         let dir = URL(fileURLWithPath: ruta, isDirectory: true)
         if ProcessInfo.processInfo.environment["SF_SILENCIO"] != nil { Task { await silencio(e, dir) }; return }
+        if ProcessInfo.processInfo.environment["SF_BLOQUEO"] != nil { Task { await bloqueo(e, dir) }; return }
         if ProcessInfo.processInfo.environment["SF_LENTO"] != nil { Task { await pelicula(e, c, dir) }; return }
         Task {
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "1-primera-vez")
@@ -27,6 +28,10 @@ enum Ensayo {
             print("grupo archivado: quedan", e.etiquetasVisibles.map(\.nombre), "| elegida:", e.etiquetaElegida?.nombre ?? "-")
             e.cambiarGrupo(g) { $0.archivado = false }
             e.configuracion.etiqueta = e.datos.etiquetas[0].id
+            _ = e.activarBloqueo(true); await espera(1.5)
+            print("apps:", e.apps.count, "| marcadas:", e.apps.filter { e.estaBloqueada($0.id) }.map(\.nombre))
+            await foto(PanelView(estado: e, nav: Navegacion(apps: true)), dir, "3c-apps")
+            await foto(PanelView(estado: e, nav: Navegacion()), dir, "3d-inicio-bloqueo")
             // La ventana de verdad: pegada a la barra y sin hueco al pasar de alta a baja.
             c.abrir(); await espera(0.6); hueco(c, "temporizador")
             e.configuracion.modo = .cronometro; await espera(0.9); hueco(c, "cronómetro")
@@ -46,6 +51,7 @@ enum Ensayo {
             e.empezar()
             await espera(3)
             print("silencio de mentira en sesión:", e.silencio.situacion)
+            await cristal(e, dir)
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "4-sesion")
             if let s = e.activa { await foto(SesionView(estado: e, sesion: s, confirmando: true).padding(14), dir, "5-cancelar") }
             NSApp.terminate(nil); await espera(0.2)
@@ -75,13 +81,13 @@ enum Ensayo {
             e.valorar(4); print("valoración guardada:", e.datos.sesiones.last?.valoracion ?? 0, "| pregunta fuera:", e.porValorar == nil)
             e.configuracion.modo = .cronometro; e.empezar(); await espera(2); e.finalizar()
             print("corta:", e.datos.sesiones.last?.resultado?.rawValue ?? "-", "| hoy suma:", Formato.duracion(e.sumadoHoy))
-            let anchos = Set((0..<3599).map { Barra(simbolo: "square.inset.filled", texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
+            let anchos = Set((0..<3599).map { Barra(simbolo: "", texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
             print("anchos distintos del icono en una hora:", anchos.count)
             await foto(VStack(alignment: .leading, spacing: 6) {
-                ForEach(["9:59", "11:11", "48:08"], id: \.self) { Image(nsImage: Barra(simbolo: "square.inset.filled", texto: $0, molde: "00:00").imagen) }
-                Image(nsImage: Barra(simbolo: "square.inset.filled", texto: "+3:12", molde: "+00:00").imagen)
+                ForEach(["9:59", "11:11", "48:08"], id: \.self) { Image(nsImage: Barra(simbolo: "", texto: $0, molde: "00:00").imagen) }
+                Image(nsImage: Barra(simbolo: "", texto: "+3:12", molde: "+00:00").imagen)
                 Image(nsImage: Barra(simbolo: "pause.fill", texto: "En pausa", molde: "En pausa").imagen)
-                Image(nsImage: Barra(simbolo: "square.inset.filled", texto: "¡Completada!", molde: "¡Completada!").imagen)
+                Image(nsImage: Barra(simbolo: "", texto: "¡Completada!", molde: "¡Completada!").imagen)
             }.padding(16), dir, "9-barra")
             if ProcessInfo.processInfo.environment["SF_MATAR"] != nil { e.empezar(); await espera(3); print("cierre brusco"); fflush(stdout); kill(getpid(), SIGKILL) }
             NSApp.terminate(nil)
@@ -93,6 +99,58 @@ enum Ensayo {
         func recibe(_ y: CGFloat) -> Bool { NSWindow.windowNumber(at: NSPoint(x: t.midX, y: y), belowWindowWithWindowNumber: 0) == c.numeroVentana }
         print("\(que): separación con la barra \(i.minY - t.maxY), alto \(t.height), ventana \(p.height) | recibe clics dentro \(recibe(t.midY)), debajo \(recibe(t.minY - 60))")
     }
+    /// Cierra y abre de verdad la app de SF_BLOQUEO (la pantalla de aviso sale de verdad unos segundos).
+    static func bloqueo(_ e: Estado, _ dir: URL) async {
+        let id = ProcessInfo.processInfo.environment["SF_BLOQUEO"] ?? "", t0 = Date()
+        var lineas: [String] = []
+        func apunta(_ s: String) {
+            lineas.append(String(format: "%5.1f  ", Date().timeIntervalSince(t0)) + s); print(lineas.last!)
+            try? lineas.joined(separator: "\n").write(to: dir.appendingPathComponent("bloqueo.txt"), atomically: true, encoding: .utf8)
+        }
+        func abiertas() -> [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: id) }
+        func abrir() {
+            guard let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return }
+            NSWorkspace.shared.openApplication(at: u, configuration: .init()) { _, _ in }
+        }
+        func hasta(_ s: Double, _ c: () -> Bool) async -> Double? {
+            let t = Date()
+            while Date().timeIntervalSince(t) < s { if c() { return Date().timeIntervalSince(t) }; await espera(0.02) }
+            return nil
+        }
+        func seg(_ d: Double?) -> String { d.map { String(format: "%.2f s", $0) } ?? "NO" }
+        e.crearEtiqueta("Prueba"); e.configuracion.modo = .cronometro
+        _ = e.activarBloqueo(true); await espera(1.5)
+        apunta("apps en la lista: \(e.apps.count), marcadas de entrada: \(e.apps.filter { e.estaBloqueada($0.id) }.map(\.nombre))")
+        if abiertas().isEmpty { abrir(); await espera(4) }
+        let delante = { NSWorkspace.shared.frontmostApplication?.localizedName ?? "-" }
+        apunta("antes: abierta \(!abiertas().isEmpty), delante \(delante())")
+        e.empezar()
+        apunta("al empezar se cierra en \(seg(await hasta(8) { abiertas().isEmpty })), aviso \(e.bloqueo.aviso != nil)")
+        for n in 1...2 {
+            let antes = delante()
+            abrir()
+            apunta("intento \(n): aviso en \(seg(await hasta(5) { e.bloqueo.aviso != nil }))")
+            apunta("   cerrada en \(seg(await hasta(8) { abiertas().isEmpty })), aviso sigue \(e.bloqueo.aviso != nil)")
+            await espera(1)
+            let teclado = NSApp.windows.contains { $0.level == .screenSaver && $0.isKeyWindow }
+            if n == 1 { e.bloqueo.volver() } else { NSApp.windows.first { $0.level == .screenSaver }?.cancelOperation(nil) }
+            await espera(0.6)
+            apunta("   teclado en el aviso \(teclado) | al volver: aviso \(e.bloqueo.aviso != nil), ventanas \(NSApp.windows.count { $0.level == .screenSaver && $0.isVisible }), delante \(delante()) (antes \(antes))")
+        }
+        e.pausar(); abrir(); await espera(4)
+        apunta("en pausa: abierta \(!abiertas().isEmpty), aviso \(e.bloqueo.aviso != nil)")
+        e.reanudar()
+        apunta("al seguir se cierra en \(seg(await hasta(8) { abiertas().isEmpty }))")
+        abrir(); _ = await hasta(5) { e.bloqueo.aviso != nil }; await espera(0.5)
+        let puesto = e.bloqueo.aviso != nil
+        e.finalizar(); await espera(0.3)
+        apunta("si acaba con el aviso puesto (\(puesto)): queda \(e.bloqueo.aviso != nil), ventanas \(NSApp.windows.count { $0.level == .screenSaver && $0.isVisible })")
+        apunta("intentos guardados: \(e.datos.sesiones.last?.intentos.count ?? -1), con bloqueo \(e.datos.sesiones.last?.bloqueo == true)")
+        await espera(3); if abiertas().isEmpty { abrir(); await espera(4) }
+        apunta("al acabar se puede abrir: \(!abiertas().isEmpty)")
+        NSApp.terminate(nil)
+    }
+
     /// Con el No molestar de este Mac. Pregunta a macOS por separado qué modo hay en cada momento.
     static func silencio(_ e: Estado, _ dir: URL) async {
         var lineas: [String] = []
@@ -144,6 +202,29 @@ enum Ensayo {
         await escena("h-pausar") { withAnimation(Estilo.cambio) { e.pausar() } }
         await escena("i-seguir") { withAnimation(Estilo.cambio) { e.reanudar() } }
         e.finalizar(); NSApp.terminate(nil)
+    }
+    /// La pantalla de aviso, pequeña y sobre una ventana nuestra con letras grandes: así se ve si se distingue lo de detrás.
+    static func cristal(_ e: Estado, _ dir: URL) async {
+        guard let z = NSScreen.main?.visibleFrame else { return }
+        let marco = NSRect(x: z.midX - 450, y: z.midY - 300, width: 900, height: 600)
+        for oscuro in [false, true] {
+            let fondo = NSWindow(contentRect: marco, styleMask: .borderless, backing: .buffered, defer: false)
+            fondo.isReleasedWhenClosed = false; fondo.level = .screenSaver
+            fondo.contentView = NSHostingView(rootView: ZStack {
+                Color.white
+                VStack(alignment: .leading) { ForEach(0..<9) { i in
+                    Text("Mensaje \(i) de prueba: ¿quedamos a las ocho?").font(.system(size: 34, weight: .bold)).foregroundStyle(i % 2 == 0 ? .black : .green)
+                } }
+            })
+            let p = PantallaAviso(estado: e).ventana(marco)
+            p.appearance = NSAppearance(named: oscuro ? .darkAqua : .aqua)
+            fondo.orderFrontRegardless(); p.orderFrontRegardless(); await espera(0.7)
+            let alto = NSScreen.screens[0].frame.maxY
+            let c = Process(); c.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            c.arguments = ["-x", "-R\(Int(marco.minX)),\(Int(alto - marco.maxY)),900,600", dir.appendingPathComponent("cristal-\(oscuro ? "oscuro" : "claro").png").path]
+            try? c.run(); await espera(1)
+            p.orderOut(nil); fondo.orderOut(nil)
+        }
     }
     static func espera(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 

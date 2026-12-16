@@ -6,7 +6,10 @@ import SwiftUI
 final class Navegacion {
     var editando: Bool
     var eligiendo: Bool
-    init(editando: Bool = false, eligiendo: Bool = false) { self.editando = editando; self.eligiendo = eligiendo }
+    var apps: Bool
+    init(editando: Bool = false, eligiendo: Bool = false, apps: Bool = false) {
+        self.editando = editando; self.eligiendo = eligiendo; self.apps = apps
+    }
 }
 
 struct PanelView: View {
@@ -14,11 +17,12 @@ struct PanelView: View {
     let nav: Navegacion
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
-    private enum Pantalla { case problema, sesion, etiquetas, primera, inicio }
+    private enum Pantalla { case problema, sesion, etiquetas, apps, primera, inicio }
     private var pantalla: Pantalla {
         if estado.problema != nil { .problema }
         else if estado.activa != nil { .sesion }
         else if nav.editando { .etiquetas }
+        else if nav.apps { .apps }
         else if estado.etiquetasVisibles.isEmpty { .primera }
         else { .inicio }
     }
@@ -34,6 +38,8 @@ struct PanelView: View {
                     if let s = estado.activa { SesionView(estado: estado, sesion: s) }
                 case .etiquetas:
                     EtiquetasView(estado: estado) { nav.editando = false }
+                case .apps:
+                    AppsView(estado: estado) { nav.apps = false }
                 case .primera:
                     PrimeraEtiquetaView(estado: estado) { nav.editando = true }
                 case .inicio:
@@ -100,6 +106,7 @@ struct InicioView: View {
                 }
             }
             .tarjeta()
+            bloqueo
             silencio
             Button("Empezar") { estado.empezar() }
                 .buttonStyle(BotonCapsula(principal: true))
@@ -107,10 +114,38 @@ struct InicioView: View {
         }
     }
 
+    private func rotulo(_ texto: String, _ icono: String) -> some View {
+        HStack(spacing: 7) { Image(systemName: icono).frame(width: 16); Text(texto) }.font(.callout).foregroundStyle(.secondary)
+    }
+
+    private var bloqueo: some View {
+        let n = estado.configuracion.bloqueadas?.count ?? 0
+        return VStack(spacing: 10) {
+            Toggle(isOn: Binding(get: { estado.configuracion.bloqueo }, set: { si in
+                cambiar { if estado.activarBloqueo(si) { nav.apps = true } }
+            })) {
+                rotulo("Bloquear apps", "lock.fill")
+            }
+            .toggleStyle(Interruptor())
+            if estado.configuracion.bloqueo {
+                Button { cambiar { nav.apps = true } } label: {
+                    HStack {
+                        Text(n == 0 ? "Ninguna elegida" : n == 1 ? "1 app" : "\(n) apps")
+                        Spacer()
+                        Text("Elegir"); Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                    }
+                    .font(.callout).foregroundStyle(.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).transition(Estilo.relevo)
+            }
+        }
+        .tarjeta()
+    }
+
     private var silencio: some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: $estado.configuracion.silencio) {
-                Label("Silenciar notificaciones", systemImage: "moon.fill").font(.callout).foregroundStyle(.secondary)
+                rotulo("Silenciar notificaciones", "moon.fill")
             }
             .toggleStyle(Interruptor())
             if estado.configuracion.silencio, estado.atajoListo == false {
@@ -235,6 +270,10 @@ struct SesionView: View {
             HStack(spacing: 9) {
                 Punto(color: color)
                 Text(estado.nombre(sesion.etiqueta)).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                if sesion.bloqueo, !parada {
+                    Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(.secondary)
+                        .help("Apps bloqueadas").accessibilityLabel("Apps bloqueadas").transition(.opacity)
+                }
                 if silenciado {
                     Image(systemName: "moon.fill").font(.system(size: 11)).foregroundStyle(.secondary)
                         .help("Notificaciones silenciadas").accessibilityLabel("Notificaciones silenciadas").transition(.opacity)
@@ -485,6 +524,58 @@ struct EtiquetasView: View {
     }
 
     private func cambiar(_ accion: () -> Void) { withAnimation(sinMovimiento ? nil : Estilo.cambio, accion) }
+}
+
+/// Qué apps se bloquean. Las marcadas al abrir la lista salen arriba, y no se mueven mientras eliges.
+struct AppsView: View {
+    let estado: Estado
+    let volver: () -> Void
+    @State private var busqueda = ""
+    @State private var primero: Set<String>?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Button("Volver", systemImage: "chevron.left", action: volver).labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 28))
+                Text("Apps bloqueadas").font(.system(size: 14, weight: .semibold))
+                Spacer()
+            }
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
+                TextField("Buscar", text: $busqueda).textFieldStyle(.plain)
+            }
+            .tarjeta(9)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(visibles) { a in
+                        Toggle(isOn: Binding(get: { estado.estaBloqueada(a.id) }, set: { estado.bloquear(a.id, $0) })) {
+                            HStack(spacing: 9) {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: a.ruta)).resizable().frame(width: 22, height: 22)
+                                Text(a.nombre).lineLimit(1)
+                            }
+                        }
+                        .toggleStyle(Interruptor()).frame(height: 34)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 4)
+            }
+            .frame(height: 340)
+            .overlay { if visibles.isEmpty, !estado.apps.isEmpty { Text("Ninguna app con ese nombre").font(.callout).foregroundStyle(.secondary) } }
+            .tarjeta(0)
+            Text("Se cierran al empezar y no se pueden abrir hasta la pausa o el final.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+        }
+        .onAppear { estado.buscarApps(); primero = estado.configuracion.bloqueadas.map(Set.init) }
+        .onChange(of: estado.configuracion.bloqueadas) { _, b in if primero == nil { primero = b.map(Set.init) } }
+    }
+
+    private var visibles: [AppInstalada] {
+        let t = busqueda.trimmingCharacters(in: .whitespaces)
+        let a = t.isEmpty ? estado.apps : estado.apps.filter { $0.nombre.localizedStandardContains(t) }
+        let p = primero ?? []
+        return a.filter { p.contains($0.id) } + a.filter { !p.contains($0.id) }
+    }
 }
 
 /// Los tres puntos con las acciones de una fila.

@@ -67,6 +67,8 @@ public struct Configuracion: Codable, Equatable, Sendable {
     public var silencio: Bool
     /// Al acabar el temporizador, seguir contando tiempo extra. Vacío es que no.
     public var seguir: Bool?
+    /// Apps que se bloquean, por su identificador. Vacío mientras no se haya elegido nunca.
+    public var bloqueadas: [String]?
 
     public init(etiqueta: UUID? = nil, modo: Modo = .temporizador, minutos: Int = 45,
                 bloqueo: Bool = false, silencio: Bool = false) {

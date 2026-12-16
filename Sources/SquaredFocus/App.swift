@@ -57,6 +57,7 @@ enum Inicio {
 final class Delegado: NSObject, NSApplicationDelegate {
     let estado: Estado
     private(set) var panel: ControladorPanel?
+    private(set) var pantallaAviso: PantallaAviso?
     private var cerrando = false
     private var ido = false
 
@@ -79,14 +80,16 @@ final class Delegado: NSObject, NSApplicationDelegate {
         }
         #endif
         #if DEBUG
+        // En las pruebas solo se puede cerrar la app que se indique en SF_BLOQUEO, y ninguna más.
+        let bloqueo = Bloqueo(alcance: { entorno["SF_DATOS"] == nil || $0 == entorno["SF_BLOQUEO"] })
         // En las pruebas, un No molestar de mentira: el de este Mac solo se toca con SF_SILENCIO=1.
         if entorno["SF_DATOS"] != nil, entorno["SF_SILENCIO"] == nil {
             var modo = ""
             estado = Estado(carpeta: carpeta, reloj: reloj, ordenar: { o in
                 if o == "activar-a" { modo = "No molestar" } else if o == "desactivar-a" { modo = "" }
                 return modo
-            }, buscarAtajo: { entorno["SF_SIN_ATAJO"] == nil })
-        } else { estado = Estado(carpeta: carpeta, reloj: reloj) }
+            }, buscarAtajo: { entorno["SF_SIN_ATAJO"] == nil }, bloqueo: bloqueo)
+        } else { estado = Estado(carpeta: carpeta, reloj: reloj, bloqueo: bloqueo) }
         #else
         estado = Estado(carpeta: carpeta, reloj: reloj)
         #endif
@@ -96,6 +99,7 @@ final class Delegado: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         let p = ControladorPanel(estado: estado)
         panel = p
+        pantallaAviso = PantallaAviso(estado: estado)
         #if DEBUG
         Ensayo.lanzar(estado, p)
         #endif

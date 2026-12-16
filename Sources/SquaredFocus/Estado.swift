@@ -17,6 +17,9 @@ final class Estado {
     /// Sesión recién terminada, a falta de decir qué tal ha ido.
     private(set) var porValorar: Sesion?
 
+    let bloqueo: Bloqueo
+    /// Las que se pueden elegir en la lista. Se buscan al abrirla.
+    private(set) var apps: [AppInstalada] = []
     let silencio: Silencio
     /// Si el atajo del silencio está en la app Atajos. Vacío mientras no se sabe.
     private(set) var atajoListo: Bool?
@@ -33,12 +36,17 @@ final class Estado {
     @ObservationIgnored private var despierto: NSObjectProtocol?
 
     init(carpeta: URL, reloj: @escaping () -> Date = Date.init, presente: @escaping () -> Bool = Presencia.hayAlguien,
-         ordenar: @escaping (String) async -> String? = Atajo.ejecutar, buscarAtajo: @escaping () async -> Bool = Atajo.instalado) {
+         ordenar: @escaping (String) async -> String? = Atajo.ejecutar, buscarAtajo: @escaping () async -> Bool = Atajo.instalado,
+         bloqueo: Bloqueo? = nil) {
         self.reloj = reloj; self.presente = presente; self.buscarAtajo = buscarAtajo
+        self.bloqueo = bloqueo ?? Bloqueo()
         silencio = Silencio(carpeta: carpeta, ejecutar: ordenar)
         ahora = reloj()
         silencio.alFallar = { [weak self] in self?.falloDeSilencio($0) }
         silencio.arrancar()
+        self.bloqueo.alIntentar = { [weak self] id in
+            self?.conSesion { $0.intentos.append(IntentoApertura(app: id, hora: $1)) }
+        }
         do {
             let a = try Almacen(carpeta: carpeta)
             let leido = try a.cargar()
@@ -71,9 +79,8 @@ final class Estado {
         ahora = reloj(); ultimoLatido = ahora
         porValorar = nil; aviso = nil
         let c = datos.configuracion
-        // El bloqueo todavía no está construido: se guarda lo que pasa de verdad.
         cambiarActiva(Sesion(etiqueta: e.id, modo: c.modo, duracionPrevista: Double(c.minutos) * 60,
-                             bloqueo: false, silencio: c.silencio && atajoListo != false, seguir: c.seguir ?? false, inicio: ahora))
+                             bloqueo: c.bloqueo && c.bloqueadas?.isEmpty == false, silencio: c.silencio && atajoListo != false, seguir: c.seguir ?? false, inicio: ahora))
     }
 
     func pausar() { conSesion { $0.pausar($1) } }
@@ -101,10 +108,36 @@ final class Estado {
         temporizador?.invalidate(); temporizador = nil // sin latido, que reanudaría la sesión mientras se cierra
     }
 
+    // MARK: Bloqueo
+
+    /// Al activarlo por primera vez se marcan las sugeridas que estén instaladas. Devuelve si hay que enseñar la lista.
+    func activarBloqueo(_ si: Bool) -> Bool {
+        configuracion.bloqueo = si
+        guard si, configuracion.bloqueadas == nil else { return false }
+        buscarApps()
+        return true
+    }
+
+    func buscarApps() {
+        Task {
+            apps = await Task.detached { Bloqueables.buscar(en: Bloqueables.carpetas) }.value
+            if configuracion.bloqueadas == nil {
+                configuracion.bloqueadas = apps.map(\.id).filter(Bloqueables.sugeridas.contains).sorted()
+            }
+        }
+    }
+
+    func estaBloqueada(_ id: String) -> Bool { configuracion.bloqueadas?.contains(id) ?? false }
+    func bloquear(_ id: String, _ si: Bool) {
+        var b = Set(configuracion.bloqueadas ?? [])
+        if si { b.insert(id) } else { b.remove(id) }
+        configuracion.bloqueadas = b.sorted()
+    }
+
     // MARK: Silencio
 
-    /// En las pausas y con la tapa cerrada vuelven las notificaciones.
-    private var quiereSilencio: Bool { activa.map { $0.silencio && !$0.enPausa && !$0.suspendida } ?? false }
+    /// En las pausas y con la tapa cerrada vuelven las notificaciones y las apps.
+    private var concentrando: Bool { activa.map { !$0.enPausa && !$0.suspendida } ?? false }
 
     private func falloDeSilencio(_ f: Silencio.Fallo) {
         switch f {
@@ -185,7 +218,8 @@ final class Estado {
         ultimoGuardado = ahora
         intentar { try almacen?.guardarActiva(SesionActiva(sesion: s, ultimaSenal: ahora)) }
         mantenerDespierto(!s.suspendida)
-        silencio.pedir(quiereSilencio)
+        silencio.pedir(s.silencio && concentrando)
+        bloqueo.pedir(s.bloqueo && concentrando ? Set(configuracion.bloqueadas ?? []) : [])
         guard temporizador == nil else { return }
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.latido() } }
         t.tolerance = 0.1
@@ -209,6 +243,7 @@ final class Estado {
         mantenerDespierto(false)
         activa = nil; ultimoLatido = nil; mensaje = nil
         silencio.pedir(false)
+        bloqueo.pedir([])
         if !datos.sesiones.contains(where: { $0.id == s.id }) { datos.sesiones.append(s) }
         if guardar() { intentar { try almacen?.guardarActiva(nil) } }
     }

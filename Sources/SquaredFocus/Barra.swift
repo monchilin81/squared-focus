@@ -21,7 +21,7 @@ enum Paleta {
 }
 
 /// Lo que se ve en la barra de menús. Se dibuja como una sola imagen de ancho fijo:
-/// así el icono no se mueve al cambiar los números.
+/// así no se mueve al cambiar los números. En marcha solo se ve el tiempo; el símbolo queda para el reposo y la pausa.
 struct Barra: Equatable {
     var simbolo: String
     var texto: String
@@ -34,7 +34,7 @@ struct Barra: Equatable {
 
     @MainActor init(_ e: Estado) {
         let s = e.activa
-        let simbolo = s?.enPausa == true || s?.suspendida == true ? "pause.fill" : "square.inset.filled"
+        let simbolo = s?.enPausa == true || s?.suspendida == true ? "pause.fill" : ""
         if let m = e.mensaje {
             self.init(simbolo: simbolo, texto: m, molde: m)
         } else if let s {
@@ -48,21 +48,21 @@ struct Barra: Equatable {
     static let anchoIcono: CGFloat = 18
 
     var ancho: CGFloat {
-        molde.isEmpty ? Self.anchoIcono
-            : Self.anchoIcono + 5 + ceil((molde as NSString).size(withAttributes: [.font: Self.fuente]).width)
+        molde.isEmpty ? Self.anchoIcono : sangria + ceil((molde as NSString).size(withAttributes: [.font: Self.fuente]).width)
     }
+    private var sangria: CGFloat { simbolo.isEmpty ? 0 : Self.anchoIcono + 5 }
 
     var imagen: NSImage {
         let alto: CGFloat = 18
         let i = NSImage(size: NSSize(width: ancho, height: alto), flipped: false) { _ in
             let conf = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            if let s = NSImage(systemSymbolName: simbolo, accessibilityDescription: nil)?.withSymbolConfiguration(conf) {
+            if !simbolo.isEmpty, let s = NSImage(systemSymbolName: simbolo, accessibilityDescription: nil)?.withSymbolConfiguration(conf) {
                 s.draw(at: NSPoint(x: (Self.anchoIcono - s.size.width) / 2, y: (alto - s.size.height) / 2),
                        from: .zero, operation: .sourceOver, fraction: 1)
             }
             let t = texto as NSString
             let attr: [NSAttributedString.Key: Any] = [.font: Self.fuente, .foregroundColor: NSColor.black]
-            t.draw(at: NSPoint(x: Self.anchoIcono + 5, y: (alto - t.size(withAttributes: attr).height) / 2), withAttributes: attr)
+            t.draw(at: NSPoint(x: sangria, y: (alto - t.size(withAttributes: attr).height) / 2), withAttributes: attr)
             return true
         }
         i.isTemplate = true // macOS lo pinta claro u oscuro según la barra
