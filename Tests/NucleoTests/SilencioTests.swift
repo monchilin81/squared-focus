@@ -9,9 +9,10 @@ import Testing
         ordenes.append(o)
         try? await Task.sleep(for: .milliseconds(5))
         if fallos > 0 { fallos -= 1; return nil }
-        if o == "activar-a" { modo = "No molestar" }
-        if o == "desactivar-a" { modo = "" }
-        return modo
+        let antes = modo
+        if o == "poner", modo.isEmpty { modo = "No molestar" }
+        if o == "desactivar-a" || o == "quitar-a|\(modo)" { modo = "" }
+        return "\(antes)|\(modo)"
     }
 }
 
@@ -30,12 +31,13 @@ import Testing
         #expect(s.situacion == .puesto); #expect(mac.modo == "No molestar")
         s.pedir(false); await quieto(s)
         #expect(s.situacion == .quitado); #expect(mac.modo.isEmpty); #expect(!s.pendiente)
+        #expect(mac.ordenes == ["poner", "quitar-a|No molestar"]) // una ejecución por cambio
     }
     @Test func noTocaUnModoQueYaEstaba() async {
         mac.modo = "Trabajo"
         let s = nuevo(); s.pedir(true); await quieto(s); #expect(s.situacion == .ajeno("Trabajo"))
         s.pedir(false); await quieto(s)
-        #expect(mac.modo == "Trabajo"); #expect(!mac.ordenes.contains("desactivar-a")); #expect(s.situacion == .quitado)
+        #expect(mac.modo == "Trabajo"); #expect(mac.ordenes == ["poner"]); #expect(s.situacion == .quitado)
     }
     @Test func siCambiasDeModoAMitadNoTeLoQuita() async {
         let s = nuevo(); s.pedir(true); await quieto(s)
@@ -63,7 +65,17 @@ import Testing
         var avisos: [Silencio.Fallo] = []
         let s = nuevo(); s.alFallar = { avisos.append($0) }
         s.pedir(true); await quieto(s)
-        #expect(s.situacion == .fallo); #expect(avisos == [.alPoner]); #expect(mac.ordenes.count == 1)
+        #expect(s.situacion == .fallo); #expect(avisos == [.alPoner]); #expect(mac.ordenes == ["poner", "estado"]); #expect(!s.pendiente)
+    }
+    @Test func siSeCierraMientrasLoPoneSeQuitaAlAbrir() async throws {
+        mac.modo = "No molestar"
+        try Data().write(to: carpeta.appendingPathComponent("silencio-puesto"))
+        let s = nuevo(); s.arrancar(); await quieto(s); #expect(mac.modo.isEmpty); #expect(!s.pendiente)
+    }
+    @Test func siNoContestaPeroLoHaPuestoSigueSiendoNuestro() async {
+        mac.fallos = 1; mac.modo = "No molestar"
+        let s = nuevo(); s.pedir(true); await quieto(s); #expect(s.situacion == .puesto)
+        s.pedir(false); await quieto(s); #expect(mac.modo.isEmpty)
     }
     @Test func siNoSePuedeQuitarReintentaYNoLoOlvida() async {
         let s = nuevo(); s.pedir(true); await quieto(s)

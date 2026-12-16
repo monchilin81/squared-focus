@@ -86,8 +86,9 @@ final class Delegado: NSObject, NSApplicationDelegate {
         if entorno["SF_DATOS"] != nil, entorno["SF_SILENCIO"] == nil {
             var modo = ""
             estado = Estado(carpeta: carpeta, reloj: reloj, ordenar: { o in
-                if o == "activar-a" { modo = "No molestar" } else if o == "desactivar-a" { modo = "" }
-                return modo
+                let antes = modo
+                if o == "poner" { modo = "No molestar" } else if o != "estado" { modo = "" }
+                return "\(antes)|\(modo)"
             }, buscarAtajo: { entorno["SF_SIN_ATAJO"] == nil }, bloqueo: bloqueo)
         } else { estado = Estado(carpeta: carpeta, reloj: reloj, bloqueo: bloqueo) }
         #else

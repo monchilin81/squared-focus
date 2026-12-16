@@ -3,9 +3,9 @@ import Nucleo
 
 /// El atajo que activa No molestar. macOS no ofrece otra vía pública para una app.
 enum Atajo {
-    static let nombre = "Squared Focus Silencio v3"
+    static let nombre = "Squared Focus Silencio v4"
 
-    /// El modo que queda puesto, «» si ninguno, o nil si el atajo no funciona.
+    /// Lo que contesta el atajo («modo que había|modo que queda»), o nil si no funciona.
     static func ejecutar(_ orden: String) async -> String? {
         let dir = FileManager.default.temporaryDirectory, id = UUID().uuidString
         let entrada = dir.appendingPathComponent("sf-\(id).txt"), salida = dir.appendingPathComponent("sf-\(id)-salida.txt")

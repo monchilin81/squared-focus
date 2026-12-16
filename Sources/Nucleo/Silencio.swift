@@ -15,7 +15,8 @@ public final class Silencio {
 
     public private(set) var situacion = Situacion.quitado
     @ObservationIgnored public var alFallar: (Fallo) -> Void = { _ in }
-    /// Envía una orden al atajo y devuelve el modo que queda puesto («» si ninguno), o nil si no ha funcionado.
+    /// Envía una orden al atajo. Responde «modo que había|modo que queda», o nil si no ha funcionado.
+    /// Cada cambio se hace en una sola ejecución: macOS enseña un icono azul en la barra por cada una.
     @ObservationIgnored private let ejecutar: (String) async -> String?
     /// Existe mientras haya un silencio puesto por la app. Dentro, el nombre del modo.
     @ObservationIgnored private let marca: URL
@@ -52,21 +53,27 @@ public final class Silencio {
     private func marcar(_ modo: String) { try? Data(modo.utf8).write(to: marca, options: .atomic) }
     private func desmarcar() { try? FileManager.default.removeItem(at: marca) }
 
+    private func pedirAlAtajo(_ orden: String) async -> (antes: String, queda: String)? {
+        guard let p = await ejecutar(orden)?.split(separator: "|", omittingEmptySubsequences: false), p.count == 2 else { return nil }
+        return (String(p[0]), String(p[1]))
+    }
+
     private func poner() async {
         hecho = true
-        guard let actual = await ejecutar("estado") else { situacion = .fallo; return alFallar(.alPoner) }
-        if !actual.isEmpty {
-            // Si es el que puso la app y no se pudo quitar, sigue siendo nuestro.
-            situacion = nombreMarcado == actual ? .puesto : .ajeno(actual)
-            return
+        let previo = nombreMarcado
+        if previo == nil { marcar("") } // antes de tocar nada, por si la app se cierra a medias
+        // «poner» no cambia nada si ya hay un modo. Si no contesta, se mira cómo ha quedado.
+        var r = await pedirAlAtajo("poner")
+        if r == nil { r = await pedirAlAtajo("estado").map { ("", $0.queda) } }
+        if let r, !r.antes.isEmpty, r.antes != previo {
+            desmarcar(); situacion = .ajeno(r.antes)
+        } else if let r, !r.queda.isEmpty {
+            marcar(r.queda); situacion = .puesto
+        } else {
+            if r != nil || previo == nil { desmarcar() }
+            situacion = .fallo
+            alFallar(.alPoner)
         }
-        marcar("") // antes de tocar nada, por si la app se cierra a medias
-        var modo = await ejecutar("activar-a")
-        if modo?.isEmpty != false { modo = await ejecutar("estado") }
-        if let modo, !modo.isEmpty { marcar(modo); situacion = .puesto; return }
-        if modo != nil { desmarcar() }
-        situacion = .fallo
-        alFallar(.alPoner)
     }
 
     private func quitar() async {
@@ -74,10 +81,9 @@ public final class Silencio {
         guard let nuestro = nombreMarcado else { situacion = .quitado; return }
         for intento in 0..<3 {
             if intento > 0 { try? await Task.sleep(for: espera) }
-            guard let actual = await ejecutar("estado") else { continue }
-            let esNuestro = nuestro.isEmpty || actual == nuestro
-            if actual.isEmpty || !esNuestro { desmarcar(); situacion = .quitado; return }
-            if await ejecutar("desactivar-a") == "" { desmarcar(); situacion = .quitado; return }
+            // «quitar» solo actúa si el modo puesto es el nuestro. Sin nombre, la app se cerró justo mientras lo ponía.
+            guard let r = await pedirAlAtajo(nuestro.isEmpty ? "desactivar-a" : "quitar-a|\(nuestro)") else { continue }
+            if r.queda.isEmpty || (!nuestro.isEmpty && r.queda != nuestro) { desmarcar(); situacion = .quitado; return }
         }
         situacion = .fallo
         alFallar(.alQuitar)
