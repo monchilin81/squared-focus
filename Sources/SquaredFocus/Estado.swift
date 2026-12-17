@@ -46,6 +46,7 @@ final class Estado {
         silencio.alFallar = { [weak self] in self?.falloDeSilencio($0) }
         silencio.arrancar()
         self.bloqueo.alIntentar = { [weak self] id in
+            guard self?.configuracion.registrarIntentos != false else { return }
             self?.conSesion { $0.intentos.append(IntentoApertura(app: id, hora: $1)) }
         }
         do {
@@ -376,6 +377,26 @@ final class Estado {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try csv.write(to: url, atomically: true, encoding: .utf8) }
         catch { aviso = String(localized: "No se ha podido exportar: \(error.localizedDescription)") }
+    }
+
+    // MARK: Ajustes
+
+    var carpetaDatos: URL? { almacen?.carpeta }
+
+    func mostrarDatos() {
+        guard let c = almacen?.carpeta else { return }
+        NSWorkspace.shared.open(c)
+    }
+
+    /// Lo manda todo a la Papelera y deja la app como recién instalada. Solo sin sesión en marcha.
+    func borrarTodo() {
+        guard activa == nil, let a = almacen else { return }
+        do {
+            try a.borrarTodo(salvo: ["silencio-puesto"])
+            datos = Datos(); porValorar = nil; aviso = nil; apps = []
+        } catch {
+            aviso = String(localized: "No se ha podido borrar: \(error.localizedDescription)")
+        }
     }
 
     /// Al abrir el panel sin sesión, para que «Hoy» no se quede en el día anterior.

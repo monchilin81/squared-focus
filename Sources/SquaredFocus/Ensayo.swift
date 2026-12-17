@@ -97,6 +97,7 @@ enum Ensayo {
             let n = e.datos.sesiones.count
             if let ult = e.datos.sesiones.last { e.borrarSesion(ult.id) }
             print("historial: borrada", n, "→", e.datos.sesiones.count, "| hoy:", Formato.duracion(e.sumadoHoy), "| semana:", Formato.duracion(e.sumadoSemana))
+            await foto(PanelView(estado: e, nav: Navegacion(ajustes: true)), dir, "11-ajustes")
             let anchos = Set((0..<3599).map { Barra(simbolo: "", texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
             print("anchos distintos del icono en una hora:", anchos.count)
             await foto(VStack(alignment: .leading, spacing: 6) {

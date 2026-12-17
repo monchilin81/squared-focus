@@ -9,6 +9,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/SquaredFocus" "$app/Contents/MacOS/"
 cp Recursos/*.shortcut "$app/Contents/Resources/"
+cp assets/AppIcon.icns "$app/Contents/Resources/"
 # Textos en español e inglés (la lista sale de ./textos.sh).
 xcrun xcstringstool compile Recursos/Localizable.xcstrings --output-directory "$app/Contents/Resources" >/dev/null
 # El español es el idioma de origen: sin su carpeta, macOS elegiría el inglés aunque el Mac esté en español.
@@ -20,9 +21,10 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleIdentifier</key><string>com.squaredfocus.app</string>
 <key>CFBundleName</key><string>Squared Focus</string>
 <key>CFBundleDisplayName</key><string>Squared Focus</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleExecutable</key><string>SquaredFocus</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.13</string>
+<key>CFBundleShortVersionString</key><string>0.14</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleDevelopmentRegion</key><string>es</string>
 <key>CFBundleLocalizations</key><array><string>es</string><string>en</string></array>

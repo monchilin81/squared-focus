@@ -69,6 +69,8 @@ public struct Configuracion: Codable, Equatable, Sendable {
     public var seguir: Bool?
     /// Apps que se bloquean, por su identificador. Vacío mientras no se haya elegido nunca.
     public var bloqueadas: [String]?
+    /// Guardar los intentos de abrir apps bloqueadas. Vacío es que sí.
+    public var registrarIntentos: Bool?
 
     public init(etiqueta: UUID? = nil, modo: Modo = .temporizador, minutos: Int = 45,
                 bloqueo: Bool = false, silencio: Bool = false) {

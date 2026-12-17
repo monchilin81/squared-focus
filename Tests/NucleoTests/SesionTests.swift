@@ -174,6 +174,14 @@ private func cronometro() -> Sesion {
         let leido = try a.cargar()
         #expect(leido.datos == d); #expect(leido.apartado == nil)
     }
+    @Test func borrarTodoDejaLoQueSeSalva() throws {
+        let a = try almacen(); defer { try? FileManager.default.removeItem(at: a.carpeta) }
+        try a.guardar(Datos()); try Data("x".utf8).write(to: a.carpeta.appendingPathComponent("silencio-puesto"))
+        try a.borrarTodo(salvo: ["silencio-puesto"], quitar: { try FileManager.default.removeItem(at: $0) })
+        let quedan = try FileManager.default.contentsOfDirectory(atPath: a.carpeta.path)
+        #expect(quedan == ["silencio-puesto"])
+        #expect(try a.cargar().datos == Datos())
+    }
     @Test func renombrarConservaElHistorial() throws {
         var e = Etiqueta(nombre: "Bio", color: "azul")
         let s = Sesion(etiqueta: e.id, modo: .cronometro, duracionPrevista: nil, bloqueo: false, silencio: false, inicio: t0)

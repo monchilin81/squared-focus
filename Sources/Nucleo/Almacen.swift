@@ -117,6 +117,14 @@ public struct Almacen: Sendable {
         try Self.escritor.encode(datos).write(to: archivoDatos, options: .atomic)
     }
 
+    /// Quita todo lo de la carpeta: historial, asignaturas, ajustes, copias y archivos apartados.
+    /// Por defecto va a la Papelera, para poder recuperarlo si ha sido sin querer. Lo que se pase en `salvo` se queda
+    /// (por ejemplo, la marca de que la app puso No molestar, que no es un dato tuyo y hace falta para quitarlo).
+    public func borrarTodo(salvo: Set<String> = [], quitar: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws {
+        for u in try FileManager.default.contentsOfDirectory(at: carpeta, includingPropertiesForKeys: nil)
+        where !salvo.contains(u.lastPathComponent) { try quitar(u) }
+    }
+
     public func cargarActiva() -> SesionActiva? {
         (try? Data(contentsOf: archivoActiva)).flatMap { try? Self.lector.decode(SesionActiva.self, from: $0) }
     }

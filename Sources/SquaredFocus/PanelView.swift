@@ -8,8 +8,9 @@ final class Navegacion {
     var eligiendo: Bool
     var apps: Bool
     var historial: Bool
-    init(editando: Bool = false, eligiendo: Bool = false, apps: Bool = false, historial: Bool = false) {
-        self.editando = editando; self.eligiendo = eligiendo; self.apps = apps; self.historial = historial
+    var ajustes: Bool
+    init(editando: Bool = false, eligiendo: Bool = false, apps: Bool = false, historial: Bool = false, ajustes: Bool = false) {
+        self.editando = editando; self.eligiendo = eligiendo; self.apps = apps; self.historial = historial; self.ajustes = ajustes
     }
 }
 
@@ -18,13 +19,14 @@ struct PanelView: View {
     let nav: Navegacion
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
-    private enum Pantalla { case problema, sesion, etiquetas, apps, historial, primera, inicio }
+    private enum Pantalla { case problema, sesion, etiquetas, apps, historial, ajustes, primera, inicio }
     private var pantalla: Pantalla {
         if estado.problema != nil { .problema }
         else if estado.activa != nil { .sesion }
         else if nav.editando { .etiquetas }
         else if nav.apps { .apps }
         else if nav.historial { .historial }
+        else if nav.ajustes { .ajustes }
         else if estado.etiquetasVisibles.isEmpty { .primera }
         else { .inicio }
     }
@@ -44,6 +46,8 @@ struct PanelView: View {
                     AppsView(estado: estado) { nav.apps = false }
                 case .historial:
                     HistorialView(estado: estado) { nav.historial = false }
+                case .ajustes:
+                    AjustesView(estado: estado) { nav.ajustes = false }
                 case .primera:
                     PrimeraEtiquetaView(estado: estado) { nav.editando = true }
                 case .inicio:
@@ -66,14 +70,13 @@ struct PanelView: View {
                     .contentTransition(.numericText())
                 Spacer()
                 if estado.activa == nil, !nav.historial {
-                    Button("Historial", systemImage: "chart.bar.xaxis") { nav.editando = false; nav.apps = false; nav.historial = true }
+                    Button("Historial", systemImage: "chart.bar.xaxis") { nav.editando = false; nav.apps = false; nav.ajustes = false; nav.historial = true }
                         .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 26)).help("Historial")
                 }
-                Menu {
-                    Toggle("Abrir al iniciar sesión", isOn: Binding(get: { Inicio.activo }, set: { Inicio.activo = $0 }))
-                } label: { Image(systemName: "gearshape") }
-                    .menuStyle(.button).buttonStyle(BotonRedondo(lado: 26)).menuIndicator(.hidden).fixedSize()
-                    .accessibilityLabel("Ajustes")
+                if estado.activa == nil, !nav.ajustes {
+                    Button("Ajustes", systemImage: "gearshape") { nav.editando = false; nav.apps = false; nav.historial = false; nav.ajustes = true }
+                        .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 26)).help("Ajustes")
+                }
                 Button("Salir", systemImage: "power") { NSApp.terminate(nil) }
                     .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 26)).help("Salir de Squared Focus")
             }
