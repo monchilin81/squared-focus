@@ -1,4 +1,7 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="assets/icono-1024.png" width="96" height="96" alt="">
 
-# square focus
+# Squared Focus
 
+A free, open-source focus timer for the Mac's menu bar that blocks distracting apps and silences notifications while you study.
+
+MIT license.
