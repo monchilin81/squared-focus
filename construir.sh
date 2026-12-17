@@ -18,7 +18,7 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleDisplayName</key><string>Squared Focus</string>
 <key>CFBundleExecutable</key><string>SquaredFocus</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.11</string>
+<key>CFBundleShortVersionString</key><string>0.12</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleDevelopmentRegion</key><string>es</string>
 <key>CFBundleLocalizations</key><array><string>es</string></array>

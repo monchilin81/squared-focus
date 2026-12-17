@@ -220,7 +220,7 @@ final class Estado {
         intentar { try almacen?.guardarActiva(SesionActiva(sesion: s, ultimaSenal: ahora)) }
         mantenerDespierto(!s.suspendida)
         silencio.pedir(s.silencio && concentrando)
-        bloqueo.pedir(s.bloqueo && concentrando ? Set(configuracion.bloqueadas ?? []) : [])
+        bloqueo.pedir(s.bloqueo && concentrando ? Set(configuracion.bloqueadas ?? []) : [], notificaciones: s.silencio && concentrando)
         guard temporizador == nil else { return }
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.latido() } }
         t.tolerance = 0.1
