@@ -6,8 +6,8 @@
   <title>Squared Focus: a free focus timer that blocks distracting apps on your Mac</title>
   <meta name="description" content="Free, open-source menu bar focus timer for macOS. Pick a subject, start the clock, and distracting apps stay blocked until you're done. Everything stays on your Mac.">
   <link rel="icon" href="img/favicon.png">
-  <link rel="alternate" hreflang="es" href="es/">
   <link rel="alternate" hreflang="en" href="./">
+  <link rel="alternate" hreflang="es" href="es/">
   <link rel="stylesheet" href="estilo.css">
   <meta property="og:title" content="Squared Focus">
   <meta property="og:description" content="Free, open-source focus timer for the Mac that blocks distracting apps.">
@@ -38,34 +38,56 @@
 </div>
 
 <div class="capturas" aria-label="Screenshots">
-  <picture><source srcset="img/en-3d-inicio-bloqueo-oscuro.jpg" media="(prefers-color-scheme: dark)"><img src="img/en-3d-inicio-bloqueo-claro.jpg" alt="Pick a subject, a timer and the apps to block" width="316" height="448"></picture>
-  <picture><source srcset="img/en-6-pausa-oscuro.jpg" media="(prefers-color-scheme: dark)"><img src="img/en-6-pausa-claro.jpg" alt="A break: apps are free for up to 5 minutes" width="316" height="331"></picture>
-  <picture><source srcset="img/en-10-historial-oscuro.jpg" media="(prefers-color-scheme: dark)"><img src="img/en-10-historial-claro.jpg" alt="History by day, week and subject" width="316" height="438"></picture>
+  <picture><source srcset="img/en-3d-inicio-bloqueo-oscuro.png" media="(prefers-color-scheme: dark)"><img src="img/en-3d-inicio-bloqueo-claro.png" alt="Pick a subject, a timer and the apps to block" width="316" height="448"></picture>
+  <picture><source srcset="img/en-6-pausa-oscuro.png" media="(prefers-color-scheme: dark)"><img src="img/en-6-pausa-claro.png" alt="A break: apps are free for up to 5 minutes" width="316" height="331"></picture>
+  <picture><source srcset="img/en-10-historial-oscuro.png" media="(prefers-color-scheme: dark)"><img src="img/en-10-historial-claro.png" alt="History by day, week and subject" width="316" height="438"></picture>
 </div>
 
 <div class="envoltura">
   <section>
     <h2>Why it exists</h2>
-    <p>Focus apps on the iPhone make studying simple: pick what you're working on, start a timer, and the phone stays out of the way. On the Mac, where most of the actual work happens, the options are paid or only block websites. WhatsApp, Telegram and Mail stay one click away.</p>
-    <p>Squared Focus brings that same habit to the Mac. No setup, no account, as little friction as possible.</p>
+    <div class="comparar">
+      <div class="tarjeta"><div class="t-cab"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>On your iPhone</span><span class="marca-si" aria-hidden="true">✓</span></div><p>Plenty of focus apps. Pick what you're working on, start a timer, and the phone stays out of the way.</p></div>
+      <div class="tarjeta"><div class="t-cab"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><span>On your Mac</span><span class="marca-no" aria-hidden="true">✕</span></div><p>The options are paid, or they only block websites. WhatsApp, Telegram and Mail stay one click away.</p></div>
+      <div class="tarjeta destacada"><div class="t-cab"><img src="img/icon.png" alt="" class="ico"><span>Squared Focus</span><span class="marca-si" aria-hidden="true">✓</span></div><p>Free. Blocks apps, not just websites. No setup, no account, and everything stays on your Mac.</p></div>
+    </div>
   </section>
 
   <section>
     <h2>What it does</h2>
-    <ul class="lista">
-      <li>Timer or stopwatch per subject, straight from the menu bar. Subjects can be grouped by course or area.</li>
-      <li>Blocks the apps you choose. They get hidden, and opening one covers the screen with a reminder to get back to your task. Nothing is ever quit, so you don't lose a half-written message.</li>
-      <li>Turns on Do Not Disturb for the session and keeps Notification Center covered.</li>
-      <li>Breaks of up to 5 minutes, with your apps unlocked. Close the lid and the session pauses.</li>
-      <li>Sessions under 10 minutes count as failed. The time still adds up, because you were there.</li>
-      <li>History by day, week and subject. Export it to CSV, in the format focus apps on iOS use.</li>
+    <ol class="pasos-visuales">
+      <li><div class="paso-ico"><svg class="ico grande" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5v3.5"/></svg></div><span class="num">1</span><h3>Pick a subject and a time</h3><p>Timer or stopwatch, straight from the menu bar.</p></li>
+      <li><div class="paso-ico"><svg class="ico grande" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M5.5 18.5l13-13"/></svg></div><span class="num">2</span><h3>Focus</h3><p>The apps you chose disappear and notifications go quiet. Try to open one and the screen tells you to get back to work.</p></li>
+      <li><div class="paso-ico"><svg class="ico grande" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-7M12 20V5M18 20v-9"/></svg></div><span class="num">3</span><h3>See what you did</h3><p>Today, this week and per subject. Under 10 minutes doesn't count as done.</p></li>
+    </ol>
+    <ul class="extras">
+      <li><svg class="ico peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>5-minute breaks, apps unlocked</li>
+      <li><svg class="ico peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20M9 10.5h6"/></svg>Close the lid and it pauses</li>
+      <li><svg class="ico peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Do Not Disturb turns on by itself</li>
+      <li><svg class="ico peq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>Export to CSV</li>
     </ul>
   </section>
 
   <section>
     <h2>Why "squared"</h2>
-    <p class="formula">x<sup>2</sup> grows faster than x</p>
-    <p>Focus works the same way. An hour without interruptions gets you further than two hours of checking your phone between paragraphs. Squared Focus takes the interruptions out, so your time compounds.</p>
+<figure class="grafica">
+  <svg viewBox="0 0 600 320" role="img" aria-labelledby="g-titulo g-desc">
+    <title id="g-titulo">x squared against x</title>
+    <desc id="g-desc">A straight line y = x and the curve y = x squared, from 0 to 3. They cross at 1, and after that the curve pulls far ahead.</desc>
+    <path class="g-area" d="M50.0,270.0 L58.5,269.9 L67.0,269.7 L75.5,269.4 L84.0,268.9 L92.5,268.3 L101.0,267.6 L109.5,266.7 L118.0,265.7 L126.5,264.6 L135.0,263.3 L143.5,261.9 L152.0,260.4 L160.5,258.7 L169.0,256.9 L177.5,255.0 L186.0,252.9 L194.5,250.7 L203.0,248.4 L211.5,245.9 L220.0,243.3 L228.5,240.6 L237.0,237.7 L245.5,234.7 L254.0,231.6 L262.5,228.3 L271.0,224.9 L279.5,221.4 L288.0,217.7 L296.5,213.9 L305.0,210.0 L313.5,205.9 L322.0,201.7 L330.5,197.4 L339.0,192.9 L347.5,188.3 L356.0,183.6 L364.5,178.7 L373.0,173.7 L381.5,168.6 L390.0,163.3 L398.5,157.9 L407.0,152.4 L415.5,146.7 L424.0,140.9 L432.5,135.0 L441.0,128.9 L449.5,122.7 L458.0,116.4 L466.5,109.9 L475.0,103.3 L483.5,96.6 L492.0,89.7 L500.5,82.7 L509.0,75.6 L517.5,68.3 L526.0,60.9 L534.5,53.4 L543.0,45.7 L551.5,37.9 L560.0,30.0 L560.0,270 L50,270 Z"/>
+    <path class="g-eje" d="M50 30V270H570"/>
+    <path class="g-x" d="M50.0,270.0 L560.0,190.0"/>
+    <path class="g-x2" d="M50.0,270.0 L58.5,269.9 L67.0,269.7 L75.5,269.4 L84.0,268.9 L92.5,268.3 L101.0,267.6 L109.5,266.7 L118.0,265.7 L126.5,264.6 L135.0,263.3 L143.5,261.9 L152.0,260.4 L160.5,258.7 L169.0,256.9 L177.5,255.0 L186.0,252.9 L194.5,250.7 L203.0,248.4 L211.5,245.9 L220.0,243.3 L228.5,240.6 L237.0,237.7 L245.5,234.7 L254.0,231.6 L262.5,228.3 L271.0,224.9 L279.5,221.4 L288.0,217.7 L296.5,213.9 L305.0,210.0 L313.5,205.9 L322.0,201.7 L330.5,197.4 L339.0,192.9 L347.5,188.3 L356.0,183.6 L364.5,178.7 L373.0,173.7 L381.5,168.6 L390.0,163.3 L398.5,157.9 L407.0,152.4 L415.5,146.7 L424.0,140.9 L432.5,135.0 L441.0,128.9 L449.5,122.7 L458.0,116.4 L466.5,109.9 L475.0,103.3 L483.5,96.6 L492.0,89.7 L500.5,82.7 L509.0,75.6 L517.5,68.3 L526.0,60.9 L534.5,53.4 L543.0,45.7 L551.5,37.9 L560.0,30.0"/>
+    <circle class="g-cruce" cx="220.0" cy="243.3" r="4"/>
+    <text class="g-etq g-etq-x2" x="552.0" y="34.0" text-anchor="end">x² · without interruptions</text>
+    <text class="g-etq g-etq-x" x="552.0" y="178.0" text-anchor="end">x · with interruptions</text>
+    <text class="g-nota" x="210.0" y="227.3" text-anchor="end">the first minutes</text>
+    <text class="g-eje-t" x="570" y="296" text-anchor="end">time focused →</text>
+    <text class="g-eje-t" x="0" y="0" transform="translate(34 30) rotate(-90)" text-anchor="end">what you get done →</text>
+  </svg>
+  <figcaption>An idea, not a measurement: the graph of y = x and y = x².</figcaption>
+</figure>
+    <p>At first it barely shows. Keep going without interruptions and it takes off, while time full of interruptions only adds up in a straight line. Squared Focus takes the interruptions out so your focus can compound.</p>
   </section>
 
   <section>
