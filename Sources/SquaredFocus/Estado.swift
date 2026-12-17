@@ -1,6 +1,7 @@
 import AppKit
 import Nucleo
 import Observation
+import UniformTypeIdentifiers
 
 @MainActor @Observable
 final class Estado {
@@ -341,8 +342,40 @@ final class Estado {
     }
 
     var sumadoHoy: TimeInterval {
-        guard let hoy = Calendar.current.dateInterval(of: .day, for: ahora) else { return 0 }
-        return datos.sesiones.reduce(0) { $0 + $1.sumado(en: hoy) }
+        Historial.sumado(datos.sesiones, en: Historial.dia(ahora))
+    }
+
+    // MARK: Historial
+
+    var sesionesTerminadas: [Sesion] { datos.sesiones.filter { !$0.enCurso } }
+    var sumadoSemana: TimeInterval { Historial.sumado(datos.sesiones, en: Historial.semana(ahora)) }
+
+    /// Para corregir una sesión guardada con la asignatura equivocada.
+    func cambiarAsignatura(deSesion id: UUID, a etiqueta: UUID) {
+        guard let i = datos.sesiones.firstIndex(where: { $0.id == id }), datos.sesiones[i].etiqueta != etiqueta else { return }
+        datos.sesiones[i].etiqueta = etiqueta
+        guardar()
+    }
+
+    /// Borra una sesión del historial. Sigue en las copias diarias de `copias/` durante 14 días.
+    func borrarSesion(_ id: UUID) {
+        datos.sesiones.removeAll { $0.id == id }
+        if porValorar?.id == id { porValorar = nil }
+        guardar()
+    }
+
+    /// Guarda el historial en CSV donde se elija. No sale nada del Mac si no lo eliges tú.
+    func exportar() {
+        let csv = Historial.csv(datos.sesiones, nombre: nombre)
+        let panel = NSSavePanel()
+        panel.title = "Exportar historial"
+        panel.nameFieldStringValue = "Squared Focus \(Date().formatted(.iso8601.year().month().day())).csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.level = .popUpMenu
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try csv.write(to: url, atomically: true, encoding: .utf8) }
+        catch { aviso = "No se ha podido exportar: \(error.localizedDescription)" }
     }
 
     /// Al abrir el panel sin sesión, para que «Hoy» no se quede en el día anterior.

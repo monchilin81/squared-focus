@@ -10,6 +10,11 @@ enum Ensayo {
     static func lanzar(_ e: Estado, _ c: ControladorPanel) {
         guard let ruta = ProcessInfo.processInfo.environment["SF_ENSAYO"] else { return }
         let dir = URL(fileURLWithPath: ruta, isDirectory: true)
+        // Solo exporta el historial de SF_DATOS a historial.csv y sale.
+        if ProcessInfo.processInfo.environment["SF_EXPORTAR"] != nil {
+            try? Historial.csv(e.datos.sesiones, nombre: e.nombre).write(to: dir.appendingPathComponent("historial.csv"), atomically: true, encoding: .utf8)
+            NSApp.terminate(nil); return
+        }
         if ProcessInfo.processInfo.environment["SF_SILENCIO"] != nil { Task { await silencio(e, dir) }; return }
         if ProcessInfo.processInfo.environment["SF_BLOQUEO"] != nil { Task { await bloqueo(e, dir) }; return }
         if ProcessInfo.processInfo.environment["SF_LENTO"] != nil { Task { await pelicula(e, c, dir) }; return }
@@ -81,6 +86,17 @@ enum Ensayo {
             e.valorar(4); print("valoración guardada:", e.datos.sesiones.last?.valoracion ?? 0, "| pregunta fuera:", e.porValorar == nil)
             e.configuracion.modo = .cronometro; e.empezar(); await espera(2); e.finalizar()
             print("corta:", e.datos.sesiones.last?.resultado?.rawValue ?? "-", "| hoy suma:", Formato.duracion(e.sumadoHoy))
+            // Historial: corregir, exportar y borrar.
+            e.crearEtiqueta("Matemáticas")
+            if let ult = e.datos.sesiones.last, let m = e.datos.etiquetas.first(where: { $0.nombre == "Matemáticas" }) {
+                e.cambiarAsignatura(deSesion: ult.id, a: m.id)
+                print("historial: cambiada a", e.nombre(e.datos.sesiones.last!.etiqueta))
+            }
+            await foto(PanelView(estado: e, nav: Navegacion(historial: true)), dir, "10-historial")
+            try? Historial.csv(e.datos.sesiones, nombre: e.nombre).write(to: dir.appendingPathComponent("historial.csv"), atomically: true, encoding: .utf8)
+            let n = e.datos.sesiones.count
+            if let ult = e.datos.sesiones.last { e.borrarSesion(ult.id) }
+            print("historial: borrada", n, "→", e.datos.sesiones.count, "| hoy:", Formato.duracion(e.sumadoHoy), "| semana:", Formato.duracion(e.sumadoSemana))
             let anchos = Set((0..<3599).map { Barra(simbolo: "", texto: Formato.reloj(Double($0)), molde: "00:00").ancho })
             print("anchos distintos del icono en una hora:", anchos.count)
             await foto(VStack(alignment: .leading, spacing: 6) {

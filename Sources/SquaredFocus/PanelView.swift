@@ -7,8 +7,9 @@ final class Navegacion {
     var editando: Bool
     var eligiendo: Bool
     var apps: Bool
-    init(editando: Bool = false, eligiendo: Bool = false, apps: Bool = false) {
-        self.editando = editando; self.eligiendo = eligiendo; self.apps = apps
+    var historial: Bool
+    init(editando: Bool = false, eligiendo: Bool = false, apps: Bool = false, historial: Bool = false) {
+        self.editando = editando; self.eligiendo = eligiendo; self.apps = apps; self.historial = historial
     }
 }
 
@@ -17,12 +18,13 @@ struct PanelView: View {
     let nav: Navegacion
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
-    private enum Pantalla { case problema, sesion, etiquetas, apps, primera, inicio }
+    private enum Pantalla { case problema, sesion, etiquetas, apps, historial, primera, inicio }
     private var pantalla: Pantalla {
         if estado.problema != nil { .problema }
         else if estado.activa != nil { .sesion }
         else if nav.editando { .etiquetas }
         else if nav.apps { .apps }
+        else if nav.historial { .historial }
         else if estado.etiquetasVisibles.isEmpty { .primera }
         else { .inicio }
     }
@@ -40,6 +42,8 @@ struct PanelView: View {
                     EtiquetasView(estado: estado) { nav.editando = false }
                 case .apps:
                     AppsView(estado: estado) { nav.apps = false }
+                case .historial:
+                    HistorialView(estado: estado) { nav.historial = false }
                 case .primera:
                     PrimeraEtiquetaView(estado: estado) { nav.editando = true }
                 case .inicio:
@@ -61,6 +65,10 @@ struct PanelView: View {
                 Text("Hoy: \(Formato.duracion(estado.sumadoHoy))").font(.callout).foregroundStyle(.secondary)
                     .contentTransition(.numericText())
                 Spacer()
+                if estado.activa == nil, !nav.historial {
+                    Button("Historial", systemImage: "chart.bar.xaxis") { nav.editando = false; nav.apps = false; nav.historial = true }
+                        .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 26)).help("Historial")
+                }
                 Menu {
                     Toggle("Abrir al iniciar sesión", isOn: Binding(get: { Inicio.activo }, set: { Inicio.activo = $0 }))
                 } label: { Image(systemName: "gearshape") }
