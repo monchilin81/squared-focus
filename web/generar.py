@@ -188,7 +188,7 @@ EN = dict(
               "When the app asks, add the Silence shortcut. That's what turns Do Not Disturb on and off."],
     h_open="Free and open source",
     open="Squared Focus is free and MIT licensed. If it helps you, a star on GitHub helps other students find it.",
-    pie='Made by <a href="https://www.damianvidalc.com">Damián Vidal</a>, a biomedical engineering student who studies with it every day.',
+    pie='Made by Monchilin (<a href="https://www.damianvidalc.com">damianvidalc.com</a>), a biomedical engineering student who studies with it every day.',
 )
 
 ES = dict(
@@ -224,7 +224,7 @@ ES = dict(
               "Cuando la app te lo pida, añade el atajo del silencio. Es lo que pone y quita No molestar."],
     h_open="Gratis y open source",
     open="Squared Focus es gratis y tiene licencia MIT. Si te sirve, una estrella en GitHub ayuda a que la encuentren otros estudiantes.",
-    pie='Hecha por <a href="https://www.damianvidalc.com">Damián Vidal</a>, estudiante de Ingeniería Biomédica que estudia con ella cada día.',
+    pie='Hecha por Monchilin (<a href="https://www.damianvidalc.com">damianvidalc.com</a>), estudiante de Ingeniería Biomédica que estudia con ella cada día.',
 )
 
 (AQUI / "index.html").write_text(pagina(EN, ""), encoding="utf-8")
