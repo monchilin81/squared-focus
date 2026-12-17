@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/monchilin81/square-focus/releases/latest"><b>Download</b></a> ·
-  <a href="https://github.com/monchilin81/square-focus/stargazers"><img src="https://img.shields.io/github/stars/monchilin81/square-focus?style=social" alt="Star on GitHub" align="center"></a>
+  <a href="https://github.com/monchilin81/squared-focus/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/monchilin81/squared-focus/stargazers"><img src="https://img.shields.io/github/stars/monchilin81/squared-focus?style=social" alt="Star on GitHub" align="center"></a>
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@ Everything stays on your Mac. No account, no analytics, no servers, and the app 
 
 Requires macOS 15 or later.
 
-1. Download the latest version from [Releases](https://github.com/monchilin81/square-focus/releases/latest) and drag it to Applications.
+1. Download the latest version from [Releases](https://github.com/monchilin81/squared-focus/releases/latest) and drag it to Applications.
 2. It's not from the App Store, so the first time macOS asks you to confirm. Open System Settings → Privacy & Security and click "Open Anyway".
 3. When the app asks, add the silence shortcut ("Squared Focus Silencio v4"). That's what turns Do Not Disturb on and off.
 

@@ -3,7 +3,7 @@
 Uso: python3 web/generar.py   (los textos están en EN y ES, abajo; se cambian ahí, nunca en los .html)."""
 from pathlib import Path
 
-REPO = "https://github.com/monchilin81/square-focus"
+REPO = "https://github.com/monchilin81/squared-focus"
 AQUI = Path(__file__).parent
 
 # Iconos de trazo, 24x24, con el color del texto.
