@@ -271,7 +271,7 @@ enum Ensayo {
         }
     }
 }
-#endif
 
 /// Nombres de ejemplo del ensayo en el idioma en que se ejecuta (para las capturas en inglés).
 private func demo(_ es: String, _ en: String) -> String { Bundle.main.preferredLocalizations.first == "en" ? en : es }
+#endif

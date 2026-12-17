@@ -1,5 +1,5 @@
 // Miniaturas de 1600x700 para el portfolio, con el estilo de las demás (fondo oscuro, brillo de color, icono, nombre y frase).
-// Uso: swift assets/miniaturas.swift <icono-1024.png> <carpeta-salida>
+// Uso: swift assets/miniaturas.swift assets/icono-1024.png <carpeta-salida> (icono-1024.png sale de AppIcon.icon con ictool, ver CLAUDE.md)
 import AppKit
 
 let args = CommandLine.arguments
