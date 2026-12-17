@@ -99,7 +99,7 @@ enum Ensayo {
         func recibe(_ y: CGFloat) -> Bool { NSWindow.windowNumber(at: NSPoint(x: t.midX, y: y), belowWindowWithWindowNumber: 0) == c.numeroVentana }
         print("\(que): separación con la barra \(i.minY - t.maxY), alto \(t.height), ventana \(p.height) | recibe clics dentro \(recibe(t.midY)), debajo \(recibe(t.minY - 60))")
     }
-    /// Cierra y abre de verdad la app de SF_BLOQUEO (la pantalla de aviso sale de verdad unos segundos).
+    /// Oculta, abre y (una vez) cierra de verdad la app de SF_BLOQUEO (la pantalla de aviso sale de verdad unos segundos).
     static func bloqueo(_ e: Estado, _ dir: URL) async {
         let id = ProcessInfo.processInfo.environment["SF_BLOQUEO"] ?? "", t0 = Date()
         var lineas: [String] = []
@@ -123,31 +123,39 @@ enum Ensayo {
         apunta("apps en la lista: \(e.apps.count), marcadas de entrada: \(e.apps.filter { e.estaBloqueada($0.id) }.map(\.nombre))")
         if abiertas().isEmpty { abrir(); await espera(4) }
         let delante = { NSWorkspace.shared.frontmostApplication?.localizedName ?? "-" }
-        apunta("antes: abierta \(!abiertas().isEmpty), delante \(delante())")
+        func oculta() -> Bool { abiertas().allSatisfy(\.isHidden) }
+        func activar() { abiertas().first?.activate(); if abiertas().isEmpty { abrir() } }
+        apunta("antes: abierta \(!abiertas().isEmpty), oculta \(oculta()), delante \(delante())")
         e.empezar()
-        apunta("al empezar se cierra en \(seg(await hasta(8) { abiertas().isEmpty })), aviso \(e.bloqueo.aviso != nil)")
-        for n in 1...2 {
+        apunta("al empezar se oculta en \(seg(await hasta(5) { oculta() })), sigue abierta \(!abiertas().isEmpty), aviso \(e.bloqueo.aviso != nil)")
+        // Lo que falló el 17: usarla justo después de empezar.
+        activar()
+        apunta("justo después de empezar: aviso en \(seg(await hasta(3) { e.bloqueo.aviso != nil })), oculta en \(seg(await hasta(3) { oculta() }))")
+        e.bloqueo.volver(); await espera(0.6)
+        for n in 1...3 {
             let antes = delante()
-            abrir()
-            apunta("intento \(n): aviso en \(seg(await hasta(5) { e.bloqueo.aviso != nil }))")
-            apunta("   cerrada en \(seg(await hasta(8) { abiertas().isEmpty })), aviso sigue \(e.bloqueo.aviso != nil)")
-            await espera(1)
+            if n == 3 { abiertas().forEach { $0.terminate() }; _ = await hasta(8) { abiertas().isEmpty } }
+            if n == 1 { activar() } else { abrir() }
+            let como = ["con activar", "abriéndola desde el Dock", "abriéndola estando cerrada"][n - 1]
+            apunta("intento \(n), \(como): aviso en \(seg(await hasta(5) { e.bloqueo.aviso != nil }))")
+            await espera(1.5)
+            apunta("   oculta \(oculta()), sigue abierta \(!abiertas().isEmpty), delante \(delante()), aviso sigue \(e.bloqueo.aviso != nil)")
             let teclado = NSApp.windows.contains { $0.level == .screenSaver && $0.isKeyWindow }
             if n == 1 { e.bloqueo.volver() } else { NSApp.windows.first { $0.level == .screenSaver }?.cancelOperation(nil) }
             await espera(0.6)
             apunta("   teclado en el aviso \(teclado) | al volver: aviso \(e.bloqueo.aviso != nil), ventanas \(NSApp.windows.count { $0.level == .screenSaver && $0.isVisible }), delante \(delante()) (antes \(antes))")
         }
-        e.pausar(); abrir(); await espera(4)
-        apunta("en pausa: abierta \(!abiertas().isEmpty), aviso \(e.bloqueo.aviso != nil)")
+        e.pausar(); activar(); await espera(2)
+        apunta("en pausa: delante \(delante()), oculta \(oculta()), aviso \(e.bloqueo.aviso != nil)")
         e.reanudar()
-        apunta("al seguir se cierra en \(seg(await hasta(8) { abiertas().isEmpty }))")
-        abrir(); _ = await hasta(5) { e.bloqueo.aviso != nil }; await espera(0.5)
+        apunta("al seguir se oculta en \(seg(await hasta(5) { oculta() })), sigue abierta \(!abiertas().isEmpty)")
+        activar(); _ = await hasta(5) { e.bloqueo.aviso != nil }; await espera(0.5)
         let puesto = e.bloqueo.aviso != nil
         e.finalizar(); await espera(0.3)
         apunta("si acaba con el aviso puesto (\(puesto)): queda \(e.bloqueo.aviso != nil), ventanas \(NSApp.windows.count { $0.level == .screenSaver && $0.isVisible })")
         apunta("intentos guardados: \(e.datos.sesiones.last?.intentos.count ?? -1), con bloqueo \(e.datos.sesiones.last?.bloqueo == true)")
-        await espera(3); if abiertas().isEmpty { abrir(); await espera(4) }
-        apunta("al acabar se puede abrir: \(!abiertas().isEmpty)")
+        await espera(1); activar(); await espera(2)
+        apunta("al acabar se puede usar: delante \(delante()), oculta \(oculta()), aviso \(e.bloqueo.aviso != nil)")
         NSApp.terminate(nil)
     }
 

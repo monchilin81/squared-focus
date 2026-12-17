@@ -80,7 +80,7 @@ final class Estado {
         porValorar = nil; aviso = nil
         let c = datos.configuracion
         cambiarActiva(Sesion(etiqueta: e.id, modo: c.modo, duracionPrevista: Double(c.minutos) * 60,
-                             bloqueo: c.bloqueo && c.bloqueadas?.isEmpty == false, silencio: c.silencio && atajoListo != false, seguir: c.seguir ?? false, inicio: ahora))
+                             bloqueo: c.bloqueo && c.bloqueadas?.isEmpty == false, silencio: atajoListo != false, seguir: c.seguir ?? false, inicio: ahora))
     }
 
     func pausar() { conSesion { $0.pausar($1) } }
@@ -150,8 +150,8 @@ final class Estado {
         comprobarAtajo()
     }
 
+    /// El silencio va siempre: solo falta saber si el atajo está en la app Atajos.
     func comprobarAtajo() {
-        guard configuracion.silencio else { return }
         Task { atajoListo = await buscarAtajo() }
     }
 
@@ -276,10 +276,8 @@ final class Estado {
 
     var configuracion: Configuracion {
         get { datos.configuracion }
-        set { guard newValue != datos.configuracion else { return }; 
-            let estrena = newValue.silencio && !datos.configuracion.silencio
+        set { guard newValue != datos.configuracion else { return }
             datos.configuracion = newValue; guardarConfiguracion()
-            if estrena { comprobarAtajo() }
         }
     }
 

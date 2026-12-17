@@ -142,23 +142,19 @@ struct InicioView: View {
         .tarjeta()
     }
 
-    private var silencio: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: $estado.configuracion.silencio) {
+    /// El silencio va siempre. Solo se enseña si falta añadir el atajo.
+    @ViewBuilder private var silencio: some View {
+        if estado.atajoListo == false {
+            VStack(alignment: .leading, spacing: 10) {
                 rotulo("Silenciar notificaciones", "moon.fill")
+                Text("Falta un paso, solo esta vez: macOS te enseñará un atajo y tienes que pulsar «Añadir». Hasta entonces no se silencia nada.")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+                Button("Activar silencio") { estado.instalarAtajo() }.buttonStyle(BotonCapsula())
             }
-            .toggleStyle(Interruptor())
-            if estado.configuracion.silencio, estado.atajoListo == false {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Falta un paso, solo esta vez: macOS te enseñará un atajo y tienes que pulsar «Añadir». Hasta entonces no se silencia nada.")
-                        .font(.callout).fixedSize(horizontal: false, vertical: true)
-                    Button("Activar silencio") { estado.instalarAtajo() }.buttonStyle(BotonCapsula())
-                }
-                .transition(Estilo.relevo)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tarjeta()
+            .transition(Estilo.relevo)
         }
-        .tarjeta()
-        .animation(sinMovimiento ? nil : Estilo.cambio, value: estado.atajoListo)
     }
 
     private var asignatura: some View {
@@ -562,7 +558,7 @@ struct AppsView: View {
             .frame(height: 340)
             .overlay { if visibles.isEmpty, !estado.apps.isEmpty { Text("Ninguna app con ese nombre").font(.callout).foregroundStyle(.secondary) } }
             .tarjeta(0)
-            Text("Se cierran al empezar y no se pueden abrir hasta la pausa o el final.")
+            Text("Al empezar se ocultan, y si intentas usar una, se tapa la pantalla. No se cierran, así que no pierdes nada. En la pausa y al acabar puedes usarlas.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
         }

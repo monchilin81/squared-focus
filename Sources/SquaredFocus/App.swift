@@ -80,7 +80,7 @@ final class Delegado: NSObject, NSApplicationDelegate {
         }
         #endif
         #if DEBUG
-        // En las pruebas solo se puede cerrar la app que se indique en SF_BLOQUEO, y ninguna más.
+        // En las pruebas solo se puede ocultar la app que se indique en SF_BLOQUEO, y ninguna más.
         let bloqueo = Bloqueo(alcance: { entorno["SF_DATOS"] == nil || $0 == entorno["SF_BLOQUEO"] })
         // En las pruebas, un No molestar de mentira: el de este Mac solo se toca con SF_SILENCIO=1.
         if entorno["SF_DATOS"] != nil, entorno["SF_SILENCIO"] == nil {
