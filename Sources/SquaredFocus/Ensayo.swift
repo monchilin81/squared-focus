@@ -20,12 +20,12 @@ enum Ensayo {
         if ProcessInfo.processInfo.environment["SF_LENTO"] != nil { Task { await pelicula(e, c, dir) }; return }
         Task {
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "1-primera-vez")
-            e.crearEtiqueta("Biosensores"); e.crearEtiqueta("Procesamiento de imagen"); e.crearEtiqueta("Biomecánica")
-            print("repetida rechazada:", !e.crearEtiqueta(" biosensores "))
+            e.crearEtiqueta(demo("Biosensores", "Biosensors")); e.crearEtiqueta(demo("Procesamiento de imagen", "Image Processing")); e.crearEtiqueta(demo("Biomecánica", "Biomechanics"))
+            print("repetida rechazada:", !e.crearEtiqueta(demo(" biosensores ", " biosensors ")))
             await foto(PanelView(estado: e, nav: Navegacion()), dir, "2-inicio")
             await foto(InicioView(estado: e, nav: Navegacion(eligiendo: true)).padding(14), dir, "2b-elegir")
-            e.crearGrupo("4º Ingeniería Biomédica"); e.crearGrupo("Idiomas"); let g = e.datos.grupos[0].id
-            e.crearEtiqueta("Inglés", grupo: e.datos.grupos[1].id)
+            e.crearGrupo(demo("4º Ingeniería Biomédica", "Year 4 Biomedical Eng.")); e.crearGrupo(demo("Idiomas", "Languages")); let g = e.datos.grupos[0].id
+            e.crearEtiqueta(demo("Inglés", "English"), grupo: e.datos.grupos[1].id)
             for x in e.datos.etiquetas.prefix(2) { e.cambiarEtiqueta(x.id) { $0.grupo = g } }
             await foto(PanelView(estado: e, nav: Navegacion(editando: true)), dir, "3-asignaturas")
             await foto(InicioView(estado: e, nav: Navegacion(eligiendo: true)).padding(14), dir, "3b-elegir-grupos")
@@ -87,8 +87,8 @@ enum Ensayo {
             e.configuracion.modo = .cronometro; e.empezar(); await espera(2); e.finalizar()
             print("corta:", e.datos.sesiones.last?.resultado?.rawValue ?? "-", "| hoy suma:", Formato.duracion(e.sumadoHoy))
             // Historial: corregir, exportar y borrar.
-            e.crearEtiqueta("Matemáticas")
-            if let ult = e.datos.sesiones.last, let m = e.datos.etiquetas.first(where: { $0.nombre == "Matemáticas" }) {
+            e.crearEtiqueta(demo("Matemáticas", "Maths"))
+            if let ult = e.datos.sesiones.last, let m = e.datos.etiquetas.first(where: { $0.nombre == demo("Matemáticas", "Maths") }) {
                 e.cambiarAsignatura(deSesion: ult.id, a: m.id)
                 print("historial: cambiada a", e.nombre(e.datos.sesiones.last!.etiqueta))
             }
@@ -197,8 +197,8 @@ enum Ensayo {
 
     /// Graba cada transición a cámara lenta, capturando solo nuestra ventana.
     static func pelicula(_ e: Estado, _ c: ControladorPanel, _ dir: URL) async {
-        e.crearGrupo("4º Ingeniería Biomédica"); let g = e.datos.grupos[0].id
-        e.crearEtiqueta("Biosensores", grupo: g); e.crearEtiqueta("Procesamiento de imagen", grupo: g); e.crearEtiqueta("Inglés")
+        e.crearGrupo(demo("4º Ingeniería Biomédica", "Year 4 Biomedical Eng.")); let g = e.datos.grupos[0].id
+        e.crearEtiqueta(demo("Biosensores", "Biosensors"), grupo: g); e.crearEtiqueta(demo("Procesamiento de imagen", "Image Processing"), grupo: g); e.crearEtiqueta(demo("Inglés", "English"))
         await espera(1.5) // al arrancar, macOS tarda un momento en colocar el icono
         c.abrir(); c.quitarVigilancia() // si no, se cerraría al usar el Mac mientras graba
         await espera(3)
@@ -272,3 +272,6 @@ enum Ensayo {
     }
 }
 #endif
+
+/// Nombres de ejemplo del ensayo en el idioma en que se ejecuta (para las capturas en inglés).
+private func demo(_ es: String, _ en: String) -> String { Bundle.main.preferredLocalizations.first == "en" ? en : es }
