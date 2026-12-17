@@ -72,7 +72,7 @@ final class Bloqueo {
         guard bloqueada(a), let id = a.bundleIdentifier else { return }
         if aviso?.id != id { alIntentar(id) }
         guard bloqueada(a) else { return } // la sesión puede haber acabado justo ahora
-        aviso = Aviso(id: id, nombre: a.localizedName ?? "Esta app")
+        aviso = Aviso(id: id, nombre: a.localizedName ?? String(localized: "Esta app"))
         a.hide()
     }
 
@@ -80,7 +80,7 @@ final class Bloqueo {
         guard aviso?.id != Self.centro else { return }
         alIntentar(Self.centro)
         guard taparCentro else { return }
-        aviso = Aviso(id: Self.centro, nombre: "el Centro de notificaciones")
+        aviso = Aviso(id: Self.centro, nombre: String(localized: "el Centro de notificaciones"))
     }
 
     /// Al abrirlo, macOS enseña una ventana suya del tamaño de la pantalla. Solo se mira de quién es, su capa y su tamaño:

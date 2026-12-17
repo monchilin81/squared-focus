@@ -15,12 +15,12 @@ enum Arranque {
 
     /// No se ve, pero sin él no funcionan copiar, pegar y deshacer en los campos de texto.
     @MainActor private static func menu() -> NSMenu {
-        let editar = NSMenu(title: "Edición")
-        editar.addItem(withTitle: "Deshacer", action: Selector(("undo:")), keyEquivalent: "z")
-        editar.addItem(withTitle: "Cortar", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editar.addItem(withTitle: "Copiar", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editar.addItem(withTitle: "Pegar", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editar.addItem(withTitle: "Seleccionar todo", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editar = NSMenu(title: String(localized: "Edición"))
+        editar.addItem(withTitle: String(localized: "Deshacer"), action: Selector(("undo:")), keyEquivalent: "z")
+        editar.addItem(withTitle: String(localized: "Cortar"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editar.addItem(withTitle: String(localized: "Copiar"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editar.addItem(withTitle: String(localized: "Pegar"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editar.addItem(withTitle: String(localized: "Seleccionar todo"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let principal = NSMenu()
         principal.addItem(NSMenuItem())
         let item = NSMenuItem(); item.submenu = editar

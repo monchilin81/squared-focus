@@ -54,15 +54,15 @@ final class Estado {
             almacen = a; datos = leido.datos
             elegirSiFalta()
             if let apartado = leido.apartado {
-                aviso = "El historial estaba dañado. "
-                    + (leido.copia == nil ? "" : "He recuperado la última copia diaria. ")
-                    + "El archivo dañado sigue en «\(apartado.lastPathComponent)»."
+                aviso = String(localized: "El historial estaba dañado. ")
+                    + (leido.copia == nil ? "" : String(localized: "He recuperado la última copia diaria. "))
+                    + String(localized: "El archivo dañado sigue en «\(apartado.lastPathComponent)».")
             }
             recuperarSesion()
         } catch ErrorAlmacen.versionPosterior {
-            problema = "Tus datos son de una versión más nueva de Squared Focus. Actualiza la app para usarlos."
+            problema = String(localized: "Tus datos son de una versión más nueva de Squared Focus. Actualiza la app para usarlos.")
         } catch {
-            problema = "No se pueden leer los datos: \(error.localizedDescription)"
+            problema = String(localized: "No se pueden leer los datos: \(error.localizedDescription)")
         }
         comprobarAtajo()
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -100,7 +100,7 @@ final class Estado {
 
     /// Con una sesión en marcha la app no se cierra: avisa y sigue.
     func avisarDeQueSigue() {
-        aviso = "Tienes una sesión en marcha. Finalízala para poder salir."
+        aviso = String(localized: "Tienes una sesión en marcha. Finalízala para poder salir.")
     }
 
     /// Al apagar el Mac a mitad de sesión: se guarda la hora para poder recuperarla.
@@ -144,9 +144,9 @@ final class Estado {
         switch f {
         case .alPoner:
             conSesion { s, _ in s.silencio = false } // la sesión sigue, y queda apuntado que fue sin silencio
-            aviso = "No he podido silenciar las notificaciones. La sesión sigue sin silencio."
+            aviso = String(localized: "No he podido silenciar las notificaciones. La sesión sigue sin silencio.")
         case .alQuitar:
-            aviso = "No he podido quitar No molestar. Quítalo tú desde el Centro de control."
+            aviso = String(localized: "No he podido quitar No molestar. Quítalo tú desde el Centro de control.")
         }
         comprobarAtajo()
     }
@@ -190,16 +190,16 @@ final class Estado {
         if !antes.enPausa, s.enPausa {
             decir("En pausa")
         } else if antes.enPausa, s.enCurso, !s.enPausa, !s.suspendida, antes.pausaRestante(ahora) == 0 {
-            decir("Fin de la pausa", sonido: true)
+            decir(String(localized: "Fin de la pausa"), sonido: true)
         } else if antes.enPausa, !s.enPausa {
             mensaje = nil // vuelta a mano: que no se quede puesto «En pausa»
         } else if s.enCurso, antes.extra(previa) == nil, s.extra(ahora) != nil {
-            decir("¡Completada!") // sin sonido, para no interrumpir
+            decir(String(localized: "¡Completada!")) // sin sonido, para no interrumpir
         }
 
         if !s.enCurso {
             terminar(s); porValorar = s
-            if acabaSola { decir("¡Completada!", sonido: true) }
+            if acabaSola { decir(String(localized: "¡Completada!"), sonido: true) }
         }
         else if s != antes || ahora.timeIntervalSince(ultimoGuardado) >= 30 { cambiarActiva(s) }
     }
@@ -258,7 +258,7 @@ final class Estado {
         s.recuperar(ultimaSenal: g.ultimaSenal, ahora: ahora)
         if s.enCurso { cambiarActiva(s) } else {
             terminar(s); porValorar = s
-            aviso = "La app se cerró durante la sesión. La he guardado hasta ese momento."
+            aviso = String(localized: "La app se cerró durante la sesión. La he guardado hasta ese momento.")
         }
     }
 
@@ -273,7 +273,7 @@ final class Estado {
     func etiquetas(de grupo: UUID?) -> [Etiqueta] { etiquetasVisibles.filter { $0.grupo == grupo } }
     var etiquetaElegida: Etiqueta? { etiquetasVisibles.first { $0.id == datos.configuracion.etiqueta } }
     func etiqueta(_ id: UUID) -> Etiqueta? { datos.etiquetas.first { $0.id == id } }
-    func nombre(_ id: UUID) -> String { etiqueta(id)?.nombre ?? "sin etiqueta" }
+    func nombre(_ id: UUID) -> String { etiqueta(id)?.nombre ?? String(localized: "sin etiqueta") }
 
     var configuracion: Configuracion {
         get { datos.configuracion }
@@ -368,14 +368,14 @@ final class Estado {
     func exportar() {
         let csv = Historial.csv(datos.sesiones, nombre: nombre)
         let panel = NSSavePanel()
-        panel.title = "Exportar historial"
+        panel.title = String(localized: "Exportar historial")
         panel.nameFieldStringValue = "Squared Focus \(Date().formatted(.iso8601.year().month().day())).csv"
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.level = .popUpMenu
         NSApp.activate()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try csv.write(to: url, atomically: true, encoding: .utf8) }
-        catch { aviso = "No se ha podido exportar: \(error.localizedDescription)" }
+        catch { aviso = String(localized: "No se ha podido exportar: \(error.localizedDescription)") }
     }
 
     /// Al abrir el panel sin sesión, para que «Hoy» no se quede en el día anterior.
@@ -390,7 +390,7 @@ final class Estado {
     @discardableResult
     private func intentar(_ accion: () throws -> Void) -> Bool {
         do { try accion(); return true } catch {
-            aviso = "No se ha podido guardar: \(error.localizedDescription)"
+            aviso = String(localized: "No se ha podido guardar: \(error.localizedDescription)")
             return false
         }
     }

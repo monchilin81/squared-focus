@@ -56,7 +56,7 @@ public enum Historial {
             let ratos = s.tramos.filter { $0.tipo == .concentracion && ($0.fin ?? $0.inicio).timeIntervalSince($0.inicio) >= 1 }
             for (i, t) in ratos.enumerated() {
                 guard let fin = t.fin else { continue }
-                let nota = [s.nota, ratos.count > 1 ? "parte \(i + 1) de \(ratos.count)" : nil]
+                let nota = [s.nota, ratos.count > 1 ? String(localized: "parte \(i + 1) de \(ratos.count)") : nil]
                     .compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
                 let celdas = [fecha(t.inicio, t.zona), fecha(fin, t.zona), nombre(s.etiqueta), nota,
                               "Squared Focus", s.resultado == .completada ? "True" : "False"]

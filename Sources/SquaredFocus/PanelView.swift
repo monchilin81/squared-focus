@@ -103,7 +103,7 @@ struct InicioView: View {
         VStack(spacing: 12) {
             asignatura
             SelectorCapsula(valor: $estado.configuracion.modo,
-                            opciones: [(.temporizador, "Temporizador"), (.cronometro, "Cronómetro")])
+                            opciones: [(.temporizador, String(localized: "Temporizador")), (.cronometro, String(localized: "Cronómetro"))])
             // Una sola tarjeta que crece y encoge, con el contenido sujeto arriba.
             ZStack(alignment: .top) {
                 if estado.configuracion.modo == .temporizador {
@@ -132,7 +132,7 @@ struct InicioView: View {
             Toggle(isOn: Binding(get: { estado.configuracion.bloqueo }, set: { si in
                 cambiar { if estado.activarBloqueo(si) { nav.apps = true } }
             })) {
-                rotulo("Bloquear apps", "lock.fill")
+                rotulo(String(localized: "Bloquear apps"), "lock.fill")
             }
             .toggleStyle(Interruptor())
             if estado.configuracion.bloqueo {
@@ -154,7 +154,7 @@ struct InicioView: View {
     @ViewBuilder private var silencio: some View {
         if estado.atajoListo == false {
             VStack(alignment: .leading, spacing: 10) {
-                rotulo("Silenciar notificaciones", "moon.fill")
+                rotulo(String(localized: "Silenciar notificaciones"), "moon.fill")
                 Text("Falta un paso, solo esta vez: macOS te enseñará un atajo y tienes que pulsar «Añadir». Hasta entonces no se silencia nada.")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                 Button("Activar silencio") { estado.instalarAtajo() }.buttonStyle(BotonCapsula())
@@ -170,7 +170,7 @@ struct InicioView: View {
             Button { cambiar { nav.eligiendo.toggle() } } label: {
                 HStack(spacing: 9) {
                     Punto(color: estado.etiquetaElegida?.color ?? "gris")
-                    Text(estado.etiquetaElegida?.nombre ?? "Elige asignatura").font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(estado.etiquetaElegida?.nombre ?? String(localized: "Elige asignatura")).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                     Spacer()
                     Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(nav.eligiendo ? 180 : 0))
@@ -227,20 +227,20 @@ struct InicioView: View {
     private var duracion: some View {
         VStack(spacing: 12) {
             HStack {
-                paso("minus", -5, "Cinco minutos menos")
+                paso("minus", -5, String(localized: "Cinco minutos menos"))
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(estado.configuracion.minutos)").font(.system(size: 44, weight: .semibold, design: .rounded))
                         .monospacedDigit().contentTransition(.numericText(value: Double(estado.configuracion.minutos)))
                     Text("min").font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
-                paso("plus", 5, "Cinco minutos más")
+                paso("plus", 5, String(localized: "Cinco minutos más"))
             }
             HStack {
                 ForEach([25, 45, 60, 90], id: \.self) { m in
                     Button("\(m)") { cambiar { estado.configuracion.minutos = m } }
                         .buttonStyle(BotonRedondo(lado: 36, marcado: estado.configuracion.minutos == m))
-                        .accessibilityLabel("\(m) minutos").frame(maxWidth: .infinity)
+                        .accessibilityLabel(String(localized: "\(m) minutos")).frame(maxWidth: .infinity)
                 }
             }
             Toggle(isOn: Binding(get: { estado.configuracion.seguir ?? false }, set: { estado.configuracion.seguir = $0 })) {
@@ -344,9 +344,9 @@ struct SesionView: View {
     }
 
     private func pie(_ ahora: Date) -> String {
-        if sesion.enPausa { return "llevas \(Formato.duracion(sesion.concentrado(hasta: ahora)))" }
-        guard let prevista = sesion.duracionPrevista else { return sesion.seCancelaria(ahora) ? "mínimo 10 min" : "concentrado" }
-        return sesion.extra(ahora) == nil ? "de \(Formato.duracion(prevista))" : "extra, ¡completada!"
+        if sesion.enPausa { return String(localized: "llevas \(Formato.duracion(sesion.concentrado(hasta: ahora)))") }
+        guard let prevista = sesion.duracionPrevista else { return sesion.seCancelaria(ahora) ? String(localized: "mínimo 10 min") : "concentrado" }
+        return sesion.extra(ahora) == nil ? String(localized: "de \(Formato.duracion(prevista))") : String(localized: "extra, ¡completada!")
     }
 
     private func cambiar(_ accion: () -> Void) { withAnimation(sinMovimiento ? nil : Estilo.cambio, accion) }
@@ -362,8 +362,8 @@ struct ValorarView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("¿Te ha cundido?").font(.system(size: 14, weight: .semibold))
-                    Text("\(Formato.duracion(hecho)) de \(estado.nombre(sesion.etiqueta))"
-                         + (sesion.resultado?.penaliza == true ? ", con penalización" : ""))
+                    Text(String(localized: "\(Formato.duracion(hecho)) de \(estado.nombre(sesion.etiqueta))")
+                         + (sesion.resultado?.penaliza == true ? String(localized: ", con penalización") : ""))
                         .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer(minLength: 4)
@@ -392,7 +392,7 @@ struct PrimeraEtiquetaView: View {
             Text("¿Qué vas a estudiar?").font(.system(size: 16, weight: .semibold))
             Text("Crea tu primera asignatura. Luego podrás añadir más.").font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            CampoNuevo(texto: "Nueva asignatura", validar: { estado.nombreValido($0) }) { estado.crearEtiqueta($0) }
+            CampoNuevo(texto: String(localized: "Nueva asignatura"), validar: { estado.nombreValido($0) }) { estado.crearEtiqueta($0) }
             if !estado.datos.etiquetas.isEmpty || !estado.datos.grupos.isEmpty { Button("Ver asignaturas archivadas", action: editar).buttonStyle(.link) }
         }
         .tarjeta(14)
@@ -465,17 +465,17 @@ struct EtiquetasView: View {
                             VStack(alignment: .leading, spacing: 0) { cabecera(g); filas(g.id) }.tarjeta()
                         }
                         VStack(alignment: .leading, spacing: 0) {
-                            if hayGrupos { titulo("Sin grupo") }
+                            if hayGrupos { titulo(String(localized: "Sin grupo")) }
                             filas(nil)
                         }
                         .tarjeta()
-                        CampoNuevo(texto: "Nuevo grupo (curso, área…)", validar: { estado.nombreDeGrupoValido($0) }) { n in
+                        CampoNuevo(texto: String(localized: "Nuevo grupo (curso, área…)"), validar: { estado.nombreDeGrupoValido($0) }) { n in
                             cambiar { estado.crearGrupo(n) }
                         }
                         .tarjeta()
                         if !sueltas.isEmpty || !grupos.isEmpty {
                             VStack(alignment: .leading, spacing: 0) {
-                                titulo("Archivado")
+                                titulo(String(localized: "Archivado"))
                                 ForEach(grupos) { g in
                                     archivado(g.nombre, Image(systemName: "folder")) { estado.cambiarGrupo(g.id) { $0.archivado = false } }
                                 }
@@ -512,7 +512,7 @@ struct EtiquetasView: View {
 
     @ViewBuilder private func filas(_ grupo: UUID?) -> some View {
         ForEach(estado.etiquetas(de: grupo)) { FilaEtiqueta(estado: estado, etiqueta: $0) }
-        CampoNuevo(texto: "Nueva asignatura", validar: { estado.nombreValido($0) }) { n in
+        CampoNuevo(texto: String(localized: "Nueva asignatura"), validar: { estado.nombreValido($0) }) { n in
             cambiar { _ = estado.crearEtiqueta(n, grupo: grupo) }
         }
     }
@@ -602,7 +602,7 @@ struct FilaEtiqueta: View {
         HStack(spacing: 9) {
             Menu {
                 ForEach(Paleta.nombres, id: \.self) { c in
-                    Toggle(c == "marron" ? "Marrón" : c.capitalized, isOn: Binding(
+                    Toggle(Paleta.nombreVisible(c), isOn: Binding(
                         get: { c == etiqueta.color }, set: { _ in estado.cambiarEtiqueta(etiqueta.id) { $0.color = c } }))
                 }
             } label: {
@@ -617,7 +617,7 @@ struct FilaEtiqueta: View {
                 if !estado.gruposVisibles.isEmpty {
                     Menu("Mover a") {
                         ForEach(estado.gruposVisibles) { destino($0.nombre, $0.id) }
-                        destino("Sin grupo", nil)
+                        destino(String(localized: "Sin grupo"), nil)
                     }
                 }
                 Button("Archivar") { cambiar { $0.archivada = true } }

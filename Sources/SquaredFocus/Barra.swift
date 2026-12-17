@@ -4,6 +4,22 @@ import SwiftUI
 
 enum Paleta {
     static let nombres = ["azul", "verde", "naranja", "morado", "rojo", "turquesa", "rosa", "amarillo", "marron", "gris"]
+    /// El nombre que se enseña en el menú, en el idioma de la app. Los de `nombres` son fijos porque se guardan.
+    static func nombreVisible(_ c: String) -> String {
+        switch c {
+        case "azul": String(localized: "Azul")
+        case "verde": String(localized: "Verde")
+        case "naranja": String(localized: "Naranja")
+        case "morado": String(localized: "Morado")
+        case "rojo": String(localized: "Rojo")
+        case "turquesa": String(localized: "Turquesa")
+        case "rosa": String(localized: "Rosa")
+        case "amarillo": String(localized: "Amarillo")
+        case "marron": String(localized: "Marrón")
+        case "gris": String(localized: "Gris")
+        default: c.capitalized
+        }
+    }
     static func color(_ n: String) -> Color {
         switch n {
         case "verde": .green

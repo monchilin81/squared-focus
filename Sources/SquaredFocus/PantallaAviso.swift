@@ -77,7 +77,7 @@ struct AvisoView: View {
                     Text(Formato.relojSesion(s, estado.ahora)).font(.system(size: 84, weight: .semibold, design: .rounded)).monospacedDigit()
                     VStack(spacing: 4) {
                         Text("Tienes una sesión activa").font(.system(size: 22, weight: .semibold))
-                        Text(estado.bloqueo.aviso?.id == Bloqueo.centro ? "Las notificaciones se quedan ocultas mientras estudias. Vuelve a tu tarea." : "Has bloqueado \(estado.bloqueo.aviso?.nombre ?? "esta app") mientras estudias. Vuelve a tu tarea.")
+                        Text(estado.bloqueo.aviso?.id == Bloqueo.centro ? String(localized: "Las notificaciones se quedan ocultas mientras estudias. Vuelve a tu tarea.") : String(localized: "Has bloqueado \(estado.bloqueo.aviso?.nombre ?? String(localized: "esta app")) mientras estudias. Vuelve a tu tarea."))
                             .font(.system(size: 15)).foregroundStyle(.secondary)
                     }
                     Button("Volver a mi tarea") { estado.bloqueo.volver() }

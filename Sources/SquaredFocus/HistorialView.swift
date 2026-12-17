@@ -8,7 +8,8 @@ struct HistorialView: View {
     @State private var borrando: UUID?
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
-    private static let espanol = Locale(identifier: "es_ES")
+    /// El idioma en que se ve la app (español o inglés), no solo el formato regional del Mac.
+    private static let idioma = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "es")
 
     var body: some View {
         let sesiones = estado.sesionesTerminadas
@@ -19,14 +20,14 @@ struct HistorialView: View {
                 Spacer()
                 Button("Exportar", systemImage: "square.and.arrow.up") { estado.exportar() }
                     .labelStyle(.iconOnly).buttonStyle(BotonRedondo(lado: 28)).disabled(sesiones.isEmpty)
-                    .help("Exportar en CSV, con las columnas de Forest")
+                    .help("Exportar en CSV, en el formato de apps de concentración como Forest")
             }
             HStack(spacing: 0) {
-                cifra("Hoy", estado.sumadoHoy)
+                cifra(String(localized: "Hoy"), estado.sumadoHoy)
                 Divider().frame(height: 30)
-                cifra("Esta semana", estado.sumadoSemana)
+                cifra(String(localized: "Esta semana"), estado.sumadoSemana)
                 Divider().frame(height: 30)
-                cifra("Total", Historial.total(sesiones))
+                cifra(String(localized: "Total"), Historial.total(sesiones))
             }
             .tarjeta(10)
             if sesiones.isEmpty {
@@ -63,7 +64,7 @@ struct HistorialView: View {
         let filas = Historial.porEtiqueta(sesiones)
         let maximo = filas.first?.tiempo ?? 1
         return VStack(spacing: 7) {
-            titulo("Por asignatura")
+            titulo(String(localized: "Por asignatura"))
             ForEach(filas, id: \.etiqueta) { f in
                 let color = Paleta.color(estado.etiqueta(f.etiqueta)?.color ?? "gris")
                 VStack(spacing: 4) {
@@ -95,12 +96,12 @@ struct HistorialView: View {
 
     private func nombreDelDia(_ d: Date) -> String {
         let cal = Historial.calendario
-        if cal.isDateInToday(d) { return "Hoy" }
-        if cal.isDateInYesterday(d) { return "Ayer" }
+        if cal.isDateInToday(d) { return String(localized: "Hoy") }
+        if cal.isDateInYesterday(d) { return String(localized: "Ayer") }
         let mismoAño = cal.isDate(d, equalTo: Date(), toGranularity: .year)
-        let f = mismoAño ? Date.FormatStyle(locale: Self.espanol).weekday(.wide).day().month(.wide)
-                         : Date.FormatStyle(locale: Self.espanol).weekday(.wide).day().month(.wide).year()
-        return d.formatted(f).capitalized(with: Self.espanol)
+        let f = mismoAño ? Date.FormatStyle(locale: Self.idioma).weekday(.wide).day().month(.wide)
+                         : Date.FormatStyle(locale: Self.idioma).weekday(.wide).day().month(.wide).year()
+        return d.formatted(f).capitalized(with: Self.idioma)
     }
 
     @ViewBuilder private func fila(_ s: Sesion) -> some View {
@@ -117,7 +118,7 @@ struct HistorialView: View {
                 Button("No") { cambiar { borrando = nil } }.buttonStyle(.plain).foregroundStyle(.secondary).font(.callout)
             } else {
                 Text(Formato.duracion(Historial.total(s))).monospacedDigit().foregroundStyle(.secondary).font(.callout)
-                MenuMas(nombre: "la sesión") {
+                MenuMas(nombre: String(localized: "la sesión")) {
                     Menu("Cambiar asignatura") {
                         ForEach(estado.etiquetasVisibles) { e in
                             Toggle(e.nombre, isOn: Binding(get: { s.etiqueta == e.id },
@@ -132,17 +133,17 @@ struct HistorialView: View {
     }
 
     private func detalle(_ s: Sesion) -> String {
-        let hora = Date.FormatStyle(locale: Self.espanol).hour(.twoDigits(amPM: .omitted)).minute()
+        let hora = Date.FormatStyle(locale: Self.idioma).hour(.twoDigits(amPM: .omitted)).minute()
         let horas = "\(s.inicio.formatted(hora))–\((s.fin ?? s.inicio).formatted(hora))"
         // Lo normal es completarla: solo se dice cuando no.
         let resultado: String? = switch s.resultado {
         case .completada: nil
-        case .paradaAntes: "Parada antes"
-        case .cancelada: "Cancelada"
-        case nil: "En curso"
+        case .paradaAntes: String(localized: "Parada antes")
+        case .cancelada: String(localized: "Cancelada")
+        case nil: String(localized: "En curso")
         }
         let pausas = s.tramos.count { $0.tipo == .pausa }
-        return [horas, resultado, pausas == 0 ? nil : pausas == 1 ? "1 pausa" : "\(pausas) pausas"]
+        return [horas, resultado, pausas == 0 ? nil : pausas == 1 ? String(localized: "1 pausa") : String(localized: "\(pausas) pausas")]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
