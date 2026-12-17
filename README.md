@@ -54,7 +54,7 @@ Everything stays on your Mac. No account, no analytics, no servers, and the app 
 Requires macOS 15 or later.
 
 1. Download the latest version from [Releases](https://github.com/monchilin81/squared-focus/releases/latest) and drag it to Applications.
-2. It's not from the App Store, so the first time macOS asks you to confirm. Open System Settings → Privacy & Security and click "Open Anyway".
+2. It's signed and notarized by Apple, so macOS only asks once if you want to open it. Click Open.
 3. When the app asks, add the silence shortcut ("Squared Focus Silencio v4"). That's what turns Do Not Disturb on and off.
 
 ## How it works
